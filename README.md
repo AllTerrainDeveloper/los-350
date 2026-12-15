@@ -1,46 +1,69 @@
-# Los 350
+<p align="center">
+  <img src="public/ojo.svg" width="210" alt="Un ojo abierto, símbolo de la vigilancia ciudadana">
+</p>
 
-La portada responde a «¿Qué ha cambiado desde ayer?». Cada ficha ofrece trayectoria, actividad, retribuciones, declaraciones y una cronología con enlaces al documento y a la página o fila exacta. La búsqueda permite filtrar por fecha, grupo en esa fecha, circunscripción y expediente. Cada bloque muestra su última comprobación satisfactoria. Una fuente caída se muestra como pendiente de actualización.
+<h1 align="center">LOS 350</h1>
 
-## Versión desplegada
+<p align="center"><strong>OS ESTAMOS VIGILANDO.</strong></p>
 
-Laravel 12, PHP 8.3 y SQLite privado, con vistas Blade y recursos locales. El esquema MariaDB de este repositorio describe una posible evolución. La web actual lee archivos por legislatura, una base de prensa y partes diarios. Los datos se importan de [Congreso Abierto](https://github.com/MarcoAnarmo/CongresoAbierto) bajo licencia MIT. La XV procede de la fotografía del 7 de octubre de 2026. Una importación de la XVI requiere que ambos conjuntos tengan el mismo formato y legislatura, con 350 fichas. Se conserva el archivo XV. No hay cambio por calendario.
+<p align="center">
+  <a href="https://radiant-cyan-caterpillar-75.hostingersite.com/">Visitar la web</a> ·
+  <a href="https://radiant-cyan-caterpillar-75.hostingersite.com/xv/investiga">Investigar</a> ·
+  <a href="#si-no-estás-de-acuerdo">Proponer un cambio</a> ·
+  <a href="docs/guia-tecnica.md">Guía técnica</a>
+</p>
 
-### Desarrollo y verificación
+---
 
-1. Instalar las dependencias con `composer install --no-dev`. Copiar .env.example como .env cuando todavía no exista. Ejecutar `php artisan key:generate`.
-2. Ejecutar `php bin/actualizar.php`, `php bin/indexar.php --editorial` y `php bin/diario.php --ahora`. Se necesitan PDO SQLite, mbstring, cURL, SimpleXML y acceso de red. El último comando descarga las pistas de prensa, índices oficiales y genera el parte local.
-3. Ejecutar `php tests/comprobar.php` y `php -S 127.0.0.1:8517 -t public`. La única carpeta pública es public.
-4. `bin/publicar.sh inicial` instala el archivo privado en un alojamiento nuevo. En las siguientes publicaciones usar `bin/publicar.sh`. El script necesita OpenSSH con host verificado, una clave autorizada y tar de macOS. Nunca se copia el .env local.
+## Por qué hice Los 350
 
-### Rutina programada
+Soy un ciudadano harto de las malas políticas, de la corrupción y de tener que rebuscar entre titulares, boletines y cientos de páginas para saber qué hizo con mi voto la persona que me pidió que confiara en ella.
 
-Hostinger comprueba a cada hora en punto si corresponde abrir el lote en horario Europe/Madrid. A las 03:00 ejecuta la investigación completa. A las 12:00 consulta el BOE del día y la prensa desde el corte anterior, sin volver a importar las fichas ni las votaciones. Los ficheros lote-12.json y revision-12.json separan las novedades de la edición completa. La hora visible es la del último lote completado o la publicación de una crónica posterior. El cron apunta a bin/diario.php. El archivo datos/prensa/AAAA-MM-DD/lote.json contiene pista, fuente, fecha, catálogo de mandatos, resultados y errores de consultas por tema, partido y medio. Las referencias de Google News solo sirven para localizar originales. boe.json guarda el catálogo de los últimos tres sumarios disponibles, con un máximo de cinco días consultados. El parte usa la selección editorial del día y, en su defecto, busca un original en canales directos. Si no encuentra ninguno, la selección queda pendiente.
+Hice **Los 350 para darle al pueblo más fuerza a la hora de pedir cuentas**. Quiero que cualquier persona pueda comprobar en unos minutos qué prometieron sus representantes, qué votaron y qué acabó cambiando en su vida.
 
-En el Mac, `python3 bin/instalar-mac.py` instala una tarea de usuario a las 03:00 y a las 12:00 del reloj local, previsto en Madrid. Requiere Python 3.11, sesión abierta en macOS, cuenta de ChatGPT en Codex CLI, cuota disponible y clave SSH. Los archivos privados del proceso están en ~/Library/Application Support/Los350/. El equipo debe estar disponible para ejecutar a la hora indicada. El proceso espera hasta seis minutos al lote. Hay un solo intento de análisis por edición. Si falla, revisar errores.log, ejecucion.log y los marcadores de estado antes de reintentar. No se configuran claves de API. Revisar la recarga automática de créditos en la cuenta.
+Y quiero que, cuando un político ocupe su escaño, sepa que hay ciudadanos atentos a sus decisiones. Que se sienta vigilado durante toda la legislatura, también cuando ya nadie se acuerde del titular.
 
-Un agente Sol 6.2 agrupa hasta 55 pistas priorizadas. Hasta tres verificadores paralelos examinan originales, distinguen afirmaciones, opiniones y riesgos, y buscan documentación del BOE. Un último agente contrasta los resultados con expedientes y redacta una crónica. Cinco ejecuciones como máximo en la edición completa. Al mediodía hay como máximo dos, una búsqueda y una verificación, sin reescribir la crónica. Si no hay novedades relevantes ni cambios en el BOE, el proceso omite el análisis. Las búsquedas reales se comprueban en el registro de herramientas. Cada análisis entra en revisión, junto con sus etiquetas, en prensa.sqlite. Los nexos propuestos, los originales y la cobertura quedan en revision.json. Nunca se publican automáticamente las fichas de análisis ni los cambios de estado de compromisos. La crónica puede aparecer automáticamente si supera los filtros de fuentes, alcance, evidencia y neutralidad de app/Cronica.php. Los filtros reducen el riesgo de error pero no acreditan por sí mismos la veracidad.
+> Hay que vigilarlos a todos, independientemente de su color político. También a los que votamos.
 
-Para incorporar una noticia revisada a la hemeroteca editar resources/noticias.json y ejecutar el indexador con --editorial. Revisar la lista de medios permitidos en bin/indexar.php. Los expedientes publicados se mantienen en resources/control.php, con identificador de votación, fecha, documento y noticia. La edición inicial de la crónica está en resources/cronica-inicial.json. Las etiquetas se normalizan mediante un diccionario de equivalencias y coincidencia aproximada. No representan categorías ideológicas.
+## Del titular al documento
 
-## Diseño propuesto para MariaDB
+Imagina que lees que un diputado votó «sí» en el debate sobre la jornada de 37,5 horas. ¿Votó a favor de reducirla? En [esta votación del Congreso](https://radiant-cyan-caterpillar-75.hostingersite.com/xv/votacion/s130-v010), el «sí» apoyaba devolver el proyecto al Gobierno.
 
-## Modelo de lectura
+Esa es la clase de detalle que quiero que puedas comprobar por ti mismo.
 
-- Una persona tiene varios mandatos. El identificador del Congreso se interpreta dentro de su legislatura. Vincular entre legislaturas solo con evidencia de identidad. Ante homónimos, revisión. Conservar históricos y vacantes. Los intervalos incluyen el inicio y excluyen el final.
-- Cada hecho tiene una clave estable, revisión, fecha efectiva y fecha de registro. Por ejemplo, la clave de una votación combina legislatura, sesión y número de votación. El texto generado nunca forma parte de la clave. Los cambios de grupo y cargos son hechos con intervalo, un mandato en actuaciones y el grupo u órgano en participantes. Partido y grupo son entidades distintas.
-- Una iniciativa es una entidad con clave de expediente. Presentación y votación son hechos vinculados a ella. Una votación nominal tiene una sola fila de hecho y una actuación por mandato con el sentido publicado. Distinguir abstención, ausencia explícita y falta de dato. Una iniciativa de un grupo no convierte a cada miembro en autor.
-- Relaciones une hechos con evidencia explícita. Para navegar en ambos sentidos, consultar las dos columnas. Compartir apellido, fecha o empresa no demuestra relación causal. Si un expediente se vota por partes, enlazar el punto exacto. No inferir el voto personal de un resultado agregado.
-- Publicar en una transacción. Comprobar los tipos y papeles, vigencia de los mandatos, fuentes, redacción y contradicciones. Marcar la versión anterior como sustituida y añadir la revisada con la misma clave. Conservar las dos. Una modificación patrimonial real constituye otra declaración. Una corrección de transcripción es otra revisión. La vista hechos_publicos exige respaldo y oculta contradicciones. Las consultas públicas deben pasar por ella, incluidos ambos extremos de una relación. No exponer directamente tablas auxiliares.
+| Si quieres saber… | Empieza por aquí |
+| --- | --- |
+| ¿Qué votó mi representante sobre vivienda? | [Cruza un nombre con un asunto](https://radiant-cyan-caterpillar-75.hostingersite.com/xv/investiga?q=vivienda) y abre la votación original. |
+| ¿Qué retribución le corresponde y qué bienes declara? | [Busca su ficha](https://radiant-cyan-caterpillar-75.hostingersite.com/xv/diputados) y consulta la declaración que presentó. |
+| ¿Qué pasó con una promesa electoral? | [Sigue el compromiso](https://radiant-cyan-caterpillar-75.hostingersite.com/#parte) desde el anuncio hasta la votación o la norma publicada. |
+| ¿Qué ha cambiado hoy? | [Lee la crónica](https://radiant-cyan-caterpillar-75.hostingersite.com/xv/actualidad#cronicas) y contrástala con los artículos originales y los documentos oficiales. |
 
-## Primera carga y altas posteriores
+## El mismo criterio para todos
 
-1. Descargar el censo activo de [Datos Abiertos](https://www.congreso.es/es/datos-abiertos). Comparar recuento y claves, detectar duplicados y anomalías. Si falta una persona, confirmar la baja en la ficha oficial antes de cerrar su mandato. Encolar la ficha inicial para cada mandato sin cobertura completa.
-2. Obtener biografía profesional, municipio de nacimiento si figura, circunscripción, grupo y cargos. Si solo se conoce la provincia, dejar el municipio sin dato. No buscar residencia, direcciones ni datos familiares.
-3. Registrar las [tablas económicas](https://www.congreso.es/es/cem/regecodip) como hechos de tarifa con vigencia. Conectar tarifa y nombramiento con el cálculo mediante fundamenta. Comprobar incompatibilidades, renuncias, pagas y cambios de cargo. Separar asignación, complementos e indemnizaciones. Si hay dudas, mostrar solo conceptos confirmados. Reservar «percibido» para importes individuales documentados. No sumar automáticamente rentas de otro ejercicio.
-4. Recorrer todas las declaraciones disponibles del mandato, incluidas modificaciones y rectificaciones. Transcribir cada partida del [formulario](https://www.congreso.es/docu/docbienes/formulario2_bienes_rentas_XV.pdf) con sección, página y línea, titularidad porcentual si consta y significado del importe. Distinguir saldo, coste, capital inicial y deuda pendiente en líneas separadas. Un inmueble sin valor declarado lleva NULL. Conservar agrupaciones originales, sin calcular patrimonio neto de datos incompletos. Comparar página por página y revisar manualmente antes de publicar.
-5. Validar primero una muestra con un relevo, un cambio de cargo y un PDF escaneado. Medir tiempo, coste y omisiones antes de ampliar al censo. La primera carga puede continuar varios días.
+Una denuncia no demuestra culpabilidad. Votar sobre una ley contra la corrupción tampoco implica estar involucrado en un caso. Y una noticia sobre un partido solo se vincula a una persona cuando hay pruebas de su participación.
 
-## Antes de publicar
+Quiero que puedas distinguir lo que está documentado, lo que alguien ha declarado y lo que sigue pendiente de comprobar. Por eso puedes seguir los enlaces hasta el medio original, el [Congreso](https://www.congreso.es/es/datos-abiertos) o el [BOE](https://www.boe.es/). El archivo parlamentario se apoya en el trabajo de [Congreso Abierto](https://github.com/MarcoAnarmo/CongresoAbierto).
 
-Revisar condiciones de reutilización, base jurídica, minimización, plazos de conservación y canal de rectificación. Filtrar antes de enviar a GPT y antes de mostrar. Excluir firmas, identificadores fiscales, números de cuenta, matrículas, referencias catastrales, direcciones y datos de terceros. No servir copias sin depurar. Mantener el enlace oficial y la huella del documento.
+## Cómo se hace el seguimiento
+
+**Los agentes de inteligencia artificial usan mis propios tokens.** Las consultas que haces en la web se resuelven directamente en la base de datos.
+
+- **03:00 · Investigación completa.** Los agentes agrupan noticias sobre un mismo hecho, buscan fuentes que lo confirmen o lo contradigan y preparan la crónica nacional.
+- **12:00 · Novedades y BOE.** Se revisan las novedades desde el corte de madrugada y las disposiciones nuevas o modificadas del boletín del día.
+
+Ambas horas son de Madrid. La web muestra cuándo terminó la última actualización. La IA puede equivocarse y la crónica puede publicarse automáticamente tras pasar los controles editoriales. Si detectas un error, quiero que puedas señalarlo.
+
+## Si no estás de acuerdo
+
+**La vigilancia también se aplica a Los 350.** Si crees que he interpretado mal una votación, que falta una fuente o que estoy midiendo a dos partidos con distinto rasero, quiero saberlo.
+
+Cuando termine el desarrollo, publicaré Los 350 como proyecto de **código abierto** para que cualquiera pueda examinar cómo funciona y proponer cambios. Mientras tanto, el repositorio sigue siendo privado y estos enlaces están disponibles para quienes tengan acceso.
+
+- [Señala un error o propón una mejora](https://github.com/AllTerrainDeveloper/los-350/issues/new). Incluye el enlace a la página, qué cambiarías y, si se trata de un dato, la fuente que lo respalda.
+- [Propón un cambio en el código](https://github.com/AllTerrainDeveloper/los-350/compare). La [guía técnica](docs/guia-tecnica.md) explica cómo ejecutar el proyecto y probar tus cambios.
+
+No hace falta saber programar para cuestionar lo que se publica aquí. A veces basta con encontrar la página del documento que los demás pasamos por alto.
+
+---
+
+<p align="center"><strong>350 escaños. Millones de personas con derecho a preguntar.</strong></p>
