@@ -16,3 +16,6 @@ auth.json
 *.log
 /dumps/
 /datos/
+/storage/*.key
+/bootstrap/cache/*.php
+__pycache__/

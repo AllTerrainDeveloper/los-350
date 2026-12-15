@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ $p['nombreCompleto'] ?? $v['titulo'] ?? 'Los 350' }} · Control ciudadano del Congreso</title>
+<link rel="icon" href="/mark.svg?v=4"><link rel="stylesheet" href="/estilo.css?v=5"><script defer src="/sitio.js"></script></head>
+<body>
+<header><div class="wrap bar">
+<a class="logo" href="/"><img src="/mark.svg?v=4" alt="">LOS 350</a>
+<nav><a href="{{$base}}/actualidad">Actualidad</a><a href="{{$base}}/diputados">Diputados</a><a href="{{$base}}/votaciones">Votaciones</a><a href="{{$base}}/metodo">Metodología</a></nav>
+<a class="btn" href="{{$base}}/pregunta">Pide cuentas <span>↗</span></a>
+</div></header>
+<main>
+@if($section==='inicio')
+<section class="hero wrap">
+<div class="copy">
+<div class="label"><i></i> Observatorio ciudadano del Congreso</div>
+<h1>OS ESTAMOS<br><em>VIGILANDO.</em></h1>
+<p>Qué votan, cuánto cobran y qué bienes declaran. <br>Busca a quienes te representan y pídeles cuentas.</p>
+<form action="{{$base}}/diputados" class="search"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="M15 15L22 22"/></svg><input name="q" placeholder="Nombre, grupo o provincia" aria-label="Buscar por nombre, grupo o provincia" maxlength="120"><button aria-label="Buscar">→</button></form>
+</div>
+<div class="print" aria-hidden="true"><img src="/ojo.svg?v=4" alt=""></div>
+</section>
+<div class="tape"><div class="wrap"><b>✳</b>350 escaños<b>✳</b>{{ number_format($meta['total'],0,',','.') }} votaciones<b>✳</b>Legislatura {{$leg}}<b>✳</b><a href="{{$base}}/metodo">Fuentes abiertas ↗</a><b>✳</b></div></div>
+@endif
+<div class="wrap body">
+@if($section==='inicio')
+@include('parte')
+@endif
+@if($section!=='inicio')
+<a class="label" href="{{$base}}">← Inicio · Legislatura {{$leg}}</a>
+@endif
+@if(in_array($section,['inicio','diputados']))
+<div class="heading"><h2>LOS DIPUTADOS</h2><a class="label" href="{{$base}}/votaciones">Ver votaciones ↗</a></div>
+<p class="notice">Archivo de la {{$leg}} legislatura · Fichas del {{fecha($meta['fecha'])}}.
+@if($leg==='XV') <a href="https://www.boe.es/buscar/doc.php?id=BOE-A-2026-20742">Sesión constitutiva de la XVI · 23/12/2026, 10:00 ↗</a>@else <a href="/xv">Archivo XV ↗</a>@endif</p>
+<form class="filters" action="{{$base}}/diputados">
+<input name="q" value="{{$q}}" aria-label="Buscar diputado" placeholder="Buscar diputado" maxlength="120">
+@foreach(['grupo'=>'Grupo','provincia'=>'Circunscripción'] as $key=>$name)
+<select name="{{$key}}" aria-label="{{$name}}"><option value="">{{$name}}</option>
+@foreach(collect($people)->pluck($key)->unique()->sort() as $option)<option @selected($$key===$option)>{{$option}}</option>@endforeach
+</select>@endforeach
+<button>Filtrar →</button></form>
+@if($section==='diputados')<p>{{count($filtered)}} resultados · <a href="{{$base}}/diputados">Limpiar filtros</a></p>@endif
+<div class="list">
+@foreach(array_slice($filtered,0,$section==='inicio'?8:350) as $person)
+<a class="row" href="{{$base}}/diputado/{{$person['id']}}"><strong>{{$person['nombre']}}</strong><span>{{$person['grupo']}}</span><span>{{$person['provincia']}}</span><b>↗</b></a>
+@endforeach</div>
+@if($section==='inicio')<a class="btn" href="{{$base}}/diputados">Ver las 350 fichas →</a>@endif
+@elseif($section==='actualidad')
+<h2>ACTUALIDAD</h2>
+<p>Prensa y documentos originales · Transición entre la XV y la XVI legislatura</p>
+<form class="filters"><input aria-label="Etiquetas separadas por comas" name="q" value="{{$q}}" maxlength="120" placeholder="Congreso, elecciones, investidura"><button>Buscar →</button></form>
+<p>Separa los conceptos con comas o utiliza #. Los artículos con más coincidencias aparecen primero.</p>
+@if($q)<a href="{{$base}}/actualidad">Limpiar búsqueda</a>@endif
+@forelse(App\Etiquetas::buscar($q) as $news)
+<article class="article news">
+<small>{{fecha($news['fecha'])}} · {{$news['medio']}} @if($q) · {{count($news['matches'])}} coincidencias @endif</small>
+<h3><a href="{{$news['original']}}">{{$news['titular']}} ↗</a></h3>
+<p>{{$news['contexto']}}</p>
+<a href="{{$news['original']}}">Leer original en {{$news['medio']}} ↗</a>
+@if(isset($news['documento'])) · <a href="{{$news['documento']}}">Contrastar con el BOE ↗</a>@endif
+<div class="tags">@foreach($news['etiquetas'] as $tag)<a href="?q={{urlencode($tag)}}">#{{$tag}}</a>@endforeach</div>
+</article>
+@empty<p>Sin coincidencias en las noticias revisadas.</p>@endforelse
+<h2 id="cronicas">CRÓNICAS</h2>
+@foreach(App\Cronica::ultimas() as $story)
+@include('cronica',['story'=>$story])
+@endforeach
+@elseif($section==='diputado')
+@php($pat=$p['patrimonio'])
+<h2>{{$p['nombreCompleto']}}</h2>
+<p>{{$p['grupo']}} · {{$p['circunscripcion']}} · Alta {{fecha($p['fechaAlta'])}}</p>
+<a class="btn" href="{{$base}}/pregunta?persona={{$id}}">Pide cuentas ↗</a> <a href="{{oficial($p['fichaUrl'])}}">Ficha oficial ↗</a>
+<div class="cols"><section><h3>Retribución mensual</h3>
+@foreach(['asignacion'=>'Asignación','complementoMesa'=>'Complemento de Mesa','gastosRepresentacion'=>'Representación','gastosLibreDisposicion'=>'Libre disposición','indemnizacion'=>'Indemnización'] as $key=>$name)
+<div class="pair">{{$name}} <b>{{euros($p['retribucion']['mensual'][$key]??null)}}</b></div>@endforeach
+<p>Estimación según cargos a {{fecha($meta['fecha'])}}. La indemnización cubre gastos. Estas cifras no acreditan el cobro efectivo.</p>
+<a href="https://www.congreso.es/es/cem/regecodip">Tablas del Congreso ↗</a></section>
+<section><h3>Bienes declarados</h3>
+@foreach(['inmueblesTotales'=>'Inmuebles','viviendas'=>'Viviendas','vehiculos'=>'Vehículos'] as $key=>$name)
+<div class="pair">{{$name}} <b>{{$pat[$key]??'Sin dato'}}</b></div>@endforeach
+@foreach(['depositos'=>'Depósitos','valores'=>'Valores'] as $key=>$name)
+<div class="pair">{{$name}} <b>{{euros($p['finanzas'][$key]['total']??null)}}</b></div>@endforeach
+<p>Resumen a {{fecha($pat['declaracionFecha']??null)}}. Puede incluir titularidades parciales. Consulta los importes y deudas en el original.</p>
+@if(!empty($pat['declaracionUrl']))<a href="{{oficial($pat['declaracionUrl'])}}">Declaración completa ↗</a>@endif</section></div>
+@foreach(App\Etiquetas::buscar('') as $news)
+@if(in_array($leg.'-'.$id,$news['personas']??[],true))
+<h3>Prensa · Fuera del mandato archivado</h3><a href="{{$news['original']}}">{{fecha($news['fecha'])}} · {{$news['medio']}} · {{$news['titular']}} ↗</a>
+@endif
+@endforeach
+<details><summary>Trayectoria y cargos</summary>@foreach(array_merge($p['perfil']['trayectoria']??[],$p['cargos']??[]) as $item)<p>{{$item}}</p>@endforeach</details>
+@elseif($section==='votacion')
+<h3>{{fecha($v['fecha'])}} · Sesión {{$v['sesion']}} · Votación {{$v['numeroVotacion']}}</h3>
+@if($leg==='XV')
+@foreach(require resource_path('control.php') as $slug=>$c)
+@if($c[6]===$id)<a href="/#{{$slug}}">Expediente · {{$c[2]}} ↗</a>@endif
+@endforeach
+@endif
+<p class="lead">{{$v['titulo']?:$v['tipo']}}</p>
+<p>{{$v['resultado']}} · Sí {{$v['totales']['si']}} · No {{$v['totales']['no']}} · Abstenciones {{$v['totales']['abstencion']}} · No votan {{$v['totales']['noVota']}}</p>
+<a href="{{oficial($v['fuenteUrl'])}}">Resultado oficial ↗</a>
+<h3>Votos vinculados a las fichas del archivo</h3>
+<p>Los totales incluyen a quienes dejaron el escaño antes del cierre del archivo. El grupo mostrado es el de la ficha.</p>
+@forelse($members as $m)
+<a class="row" href="{{$base}}/diputado/{{$m['id']}}"><strong>{{$m['nombre']}}</strong><span>{{$m['grupo']}}</span><span>{{sentido($m['sentido'])}}</span><b>↗</b></a>
+@empty<p>Sin desglose nominal disponible.</p>@endforelse
+@elseif($section==='pregunta')
+<h2>PIDE CUENTAS</h2>
+<div class="article"><p>Prepara una pregunta sobre la legislatura {{$leg}}. Copia el texto y consulta las vías de contacto de la ficha oficial. Nada se envía automáticamente.</p>
+<label>Representante<select id="destino"><option value="">Elige una persona</option>@foreach($people as $a)<option value="{{$a['id']}}" @selected(request('persona')==$a['id'])>{{$a['nombre']}} · {{$a['provincia']}}</option>@endforeach</select></label>
+<label>Tu pregunta<textarea rows="5" id="texto">¿Qué medidas impulsó durante la legislatura {{$leg}} para mejorar el acceso a la vivienda en su circunscripción? ¿Puede indicar los expedientes y sus resultados?</textarea></label>
+<button id="copiar">Copiar pregunta</button> <a id="contacto" hidden>Ficha y contacto ↗</a><p role="status" id="estado"></p></div>
+@elseif($section==='metodo')
+<h2>METODOLOGÍA</h2>
+<div class="article"><h3>Qué puedes comprobar</h3>
+<p>Las fichas corresponden al {{fecha($meta['fecha'])}}. La última votación del archivo es del {{fecha($meta['ultima'])}}. Cada ficha enlaza a los documentos del Congreso. Consulta el original antes de sacar conclusiones.</p>
+<p>Usamos el archivo de <a href="https://github.com/MarcoAnarmo/CongresoAbierto">Congreso Abierto</a> (<a href="/datos-license.txt">licencia MIT</a>) basado en los <a href="https://www.congreso.es/es/datos-abiertos">datos oficiales del Congreso</a>. La comprobación de la fuente se programa a las 03:00 de Madrid. La fecha de los datos depende de su publicación.</p>
+<h3>Cómo relacionamos los datos</h3>
+<p>El código parlamentario se cruza con la sesión y la votación dentro de cada legislatura. «No vota» no acredita ausencia. Los bienes pueden ser compartidos y las cifras declaradas no equivalen a patrimonio neto.</p>
+<p>La <a href="https://www.boe.es/buscar/doc.php?id=BOE-A-2026-20742">sesión constitutiva de la XVI</a> está convocada para el 23 de diciembre de 2026 a las 10:00. El archivo XV conserva sus fichas. Las nuevas se incorporarán cuando dispongamos de datos compatibles.</p>
+<p>La sección de actualidad es una selección editorial. Los titulares se resumen con palabras propias. Un enlace abre la noticia del medio. Las coincidencias automáticas y los análisis de IA permanecen en revisión privada. Buscar un nombre no demuestra su participación.</p>
+<p>Proyecto ciudadano independiente. Sin publicidad ni rastreadores de terceros. Las preguntas se preparan en tu dispositivo.</p></div>
+@endif
+@if(in_array($section,['diputado','votaciones']))
+<h2 id="votos">VOTACIONES</h2>
+<form class="filters" action="#votos"><input name="q" value="{{$q}}" placeholder="Tema o fecha (AAAA-MM-DD)" aria-label="Buscar votaciones"><button>Buscar →</button></form>
+<p>{{count($votes)}} votaciones · Hasta {{fecha($meta['ultima'])}}</p>
+@foreach(array_slice($votes,($page-1)*20,20) as $a)
+<a class="vote" href="{{$base}}/votacion/{{$a['id']}}"><small>{{fecha($a['fecha'])}}</small><strong>{{$a['titulo']}}</strong><b>{{isset($a['sentido'])?sentido($a['sentido']):''}} ↗</b></a>
+@endforeach
+<p>@if($page>1)<a href="?q={{urlencode($q)}}&pagina={{$page-1}}#votos">← Anterior</a>@endif · {{$page}} · @if(count($votes)>$page*20)<a href="?q={{urlencode($q)}}&pagina={{$page+1}}#votos">Siguiente →</a>@endif</p>
+@endif
+</div></main>
+<footer><div class="wrap bar"><a class="logo" href="/"><img src="/mark.svg?v=4" alt="">LOS 350</a><a href="{{$base}}/metodo">Fuentes y metodología ↗</a></div></footer>
+</body></html>
