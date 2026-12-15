@@ -1,0 +1,9 @@
+name: Los 350
+version: "0.1.5"
+slug: los350
+description: Análisis de prensa de Los 350 a las 03:00 y 12:00 de Madrid
+arch:
+  - aarch64
+startup: application
+boot: manual
+init: false

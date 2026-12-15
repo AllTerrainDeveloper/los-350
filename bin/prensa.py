@@ -47,12 +47,21 @@ def agent(task,data,schema):
     with tempfile.TemporaryDirectory() as work:
         path=Path(work)
         (path/'schema.json').write_text(json.dumps(schema))
-        args=['codex','--search','exec','--disable','shell_tool','-m','gpt-6.2-sol','--ignore-user-config','--ephemeral','--skip-git-repo-check','-s','read-only','-c','forced_login_method="chatgpt"','-c','model_provider="openai"','--json','--output-schema','schema.json','-o','result.json','-']
+        args=['codex','--search','exec','--disable','shell_tool','-m','gpt-6.2-sol','--ignore-user-config','--ephemeral','--skip-git-repo-check','-s','read-only','-c','forced_login_method="chatgpt"','-c','model_provider="openai"','-c','web_search="live"','--json','--output-schema','schema.json','-o','result.json','-']
         run=sp.run(args,input=rules+scope+'\n'+task+'\n'+json.dumps(data,ensure_ascii=False),text=True,cwd=work,capture_output=True,env=env,timeout=420)
         if run.returncode: raise RuntimeError('Error Codex o cuota agotada: '+run.stderr[-200:])
         events=[json.loads(line) for line in run.stdout.splitlines() if line.startswith('{')]
         searches=[e['item']['action'] for e in events if e['type']=='item.completed' and e.get('item',{}).get('type')=='web_search']
-        if not any(a.get('type')=='search' for a in searches): raise RuntimeError('Sin búsqueda web acreditada')
+        if not any(a.get('type')=='search' for a in searches):
+            tipos=sorted({e.get('item',{}).get('type',e['type']) for e in events})
+            acciones=sorted({a.get('type','sin tipo') for a in searches})
+            errores=[]
+            for e in events:
+                item=e.get('item',{})
+                if e['type']=='error' or item.get('type')=='error':
+                    msg=e.get('message') or item.get('message') or item.get('error') or ''
+                    errores.append(re.sub(r'[A-Za-z0-9_.-]{32,}', '[oculto]', str(msg))[:350])
+            raise RuntimeError(f'Sin búsqueda web acreditada. Eventos: {tipos}. Acciones web: {acciones}. Errores: {errores}.')
         return dict(modelo='gpt-6.2-sol',busquedas=searches,datos=json.loads((path/'result.json').read_text()),estado='revision')
 def related_boe(text,docs):
     def terms(value):
@@ -143,6 +152,14 @@ def process(batch):
     if not seen and not noon:result['fallos'].append('Sin originales recuperados')
     return result
 
+def hostinger(config, command, data=None):
+    args=['/usr/bin/ssh','-o','BatchMode=yes','-o','StrictHostKeyChecking=yes','-o','ConnectTimeout=15']
+    if config.get('DEPLOY_KNOWN_HOSTS'):
+        args+=['-o','UserKnownHostsFile='+config['DEPLOY_KNOWN_HOSTS']]
+    args+=['-p',config['DEPLOY_PORT'],'-i',config['DEPLOY_SSH_KEY'],
+           config['DEPLOY_USER']+'@'+config['DEPLOY_HOST'],command]
+    return sp.run(args,input=data,capture_output=True,timeout=60)
+
 def nightly():
     now=datetime.now(ZoneInfo('Europe/Madrid'))
     if now.hour<3:return
@@ -158,7 +175,7 @@ def nightly():
     folder=config['DEPLOY_APP_DIR']+'/datos/prensa/'+day
     if not re.fullmatch('/home/u[0-9]+/domains/[a-zA-Z0-9.-]+/los-350/datos/prensa/[0-9-]+',folder): raise ValueError('Ruta')
     def ssh(command,data=None):
-        return sp.run(['/usr/bin/ssh','-o','BatchMode=yes','-o','StrictHostKeyChecking=yes','-o','ConnectTimeout=15','-p',config['DEPLOY_PORT'],'-i',config['DEPLOY_SSH_KEY'],config['DEPLOY_USER']+'@'+config['DEPLOY_HOST'],'cd '+folder+' && '+command],input=data,capture_output=True,timeout=60)
+        return hostinger(config, 'cd '+folder+' && '+command, data)
     if ssh(f'test -f revision{suffix}.json').returncode==0:
         (state/(edition+'.ok')).touch()
         return
