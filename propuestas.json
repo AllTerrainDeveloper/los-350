@@ -1,0 +1,21 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["propuestas"],
+  "properties": {
+    "propuestas": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["documento", "mandato", "hecho", "cita"],
+        "properties": {
+          "documento": {"type": "string"},
+          "mandato": {"type": "string"},
+          "hecho": {"type": "string"},
+          "cita": {"type": "string"}
+        }
+      }
+    }
+  }
+}
