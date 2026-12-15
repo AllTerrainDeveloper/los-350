@@ -12,12 +12,13 @@ class Cronica {
         $allowed=explode(' ','elpais.com eldiario.es publico.es infolibre.es elperiodico.com elmundo.es abc.es larazon.es elespanol.com okdiario.com theobjective.com elsaltodiario.com efe.com europapress.es elconfidencial.com civio.es maldita.es lavozdegalicia.es lavanguardia.com elcorreo.com rtve.es');
         $check=function($url)use($allowed){
             $host=preg_replace('/^www\./','',parse_url($url,PHP_URL_HOST)??'');
-            return str_starts_with($url,'https://') && !parse_url($url,PHP_URL_USER) && strlen(parse_url($url,PHP_URL_PATH)??'')>4 && in_array($host,array_merge($allowed,['boe.es','congreso.es','lamoncloa.gob.es']),true);
+            return strlen($url)<=2048 && filter_var($url,FILTER_VALIDATE_URL) && str_starts_with($url,'https://')
+                && !str_contains($url,'\\') && parse_url($url,PHP_URL_USER)===null && parse_url($url,PHP_URL_PORT)===null && strlen(parse_url($url,PHP_URL_PATH)??'')>4 && in_array($host,array_merge($allowed,['boe.es','congreso.es','lamoncloa.gob.es']),true);
         };
         foreach($story['parrafos'] as $p){
             $url=$p['original'];
             $a=$reviews[$url]??null;
-            if(!$a||!$check($url)||$a['lectura']!=='completa'||$a['riesgos']||$p['sensible']||!self::neutral($p['texto'].' '.$p['impacto_nacional']))return null;
+            if(!$a||!$check($url)||$a['lectura']!=='completa'||($a['riesgos']??null)!==[]||($p['sensible']??null)!==false||!self::neutral($p['texto'].' '.$p['impacto_nacional']))return null;
             if($p['ambito']==='regional' && mb_strlen($p['impacto_nacional'])<40)return null;
             if($p['consecuencia']==='otra'||!$p['evidencias'])return null;
             $days=(strtotime($batch['fecha'])-strtotime($a['fecha']))/86400;
@@ -30,7 +31,7 @@ class Cronica {
             foreach($p['evidencias'] as $ref)
                 if(!$check($ref)||$ref===$url||!in_array($ref,$evidence,true))return null;
         }
-        return $story+['fecha'=>$batch['fecha']];
+        return ['fecha'=>$batch['fecha'],'titulo'=>$story['titulo'],'parrafos'=>$story['parrafos']];
     }
     public static function ultimas(){
         $files=glob(dirname(__DIR__).'/datos/prensa/????-??-??/cronica.json');

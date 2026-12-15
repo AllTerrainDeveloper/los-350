@@ -11,6 +11,16 @@ $inicio=time();
 $turno=in_array('--mediodia',$argv,true) ? 'mediodia' :
     (in_array('--ahora',$argv,true) ? 'completa' : App\Edicion::turno((int)date('G',$inicio)));
 if(!$turno)exit;
+if(is_dir('../public_html')){
+    try {
+        (static function(){
+            $argv=['seguridad.php','--copiar'];
+            require __DIR__.'/seguridad.php';
+        })();
+    } catch (Throwable $e) {
+        error_log('Los 350: '.$e->getMessage());
+    }
+}
 $mediodia=$turno==='mediodia';
 $sufijo=$mediodia?'-12':'';
 $today=date('Y-m-d',$inicio);

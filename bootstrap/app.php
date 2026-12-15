@@ -8,6 +8,8 @@ return Application::configure(basePath: dirname(__DIR__))
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
     )
-    ->withMiddleware()
+    ->withMiddleware(static function (Illuminate\Foundation\Configuration\Middleware $middleware) {
+        $middleware->group('web', [App\Http\LimitarConsultas::class]);
+    })
     ->withExceptions()
     ->create();

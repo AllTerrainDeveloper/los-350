@@ -1,8 +1,32 @@
 <?php
 if(PHP_SAPI!=='cli')exit;
+umask(0077);
 $trusted=($argv[1]??'')==='--editorial';
 $file=$trusted?__DIR__.'/../resources/noticias.json':$argv[1];
 $data=json_decode(file_get_contents($file),true,512,JSON_THROW_ON_ERROR);
+if(!$trusted){
+    $noon=basename($file)==='revision-12.tmp';
+    $folder=realpath(dirname($file));
+    $day=basename($folder);
+    if(!preg_match('/^\d{4}-\d{2}-\d{2}$/D',$day) || dirname($folder)!==realpath(__DIR__.'/../datos/prensa')
+        || !in_array(basename($file),['revision.tmp','revision-12.tmp'],true)
+        || ($data['fecha']??null)!==$day || ($data['turno']??null)!==($noon?'mediodia':'completa')
+        || ($data['estado']??null)!=='revision' || !is_array($data['analisis']??null)
+        || !array_is_list($data['analisis']) || count($data['analisis'])>($noon?1:3))
+        throw new RuntimeException('Revisión no válida');
+    $batch=json_decode(file_get_contents($folder.($noon?'/lote-12.json':'/lote.json')),true,512,JSON_THROW_ON_ERROR);
+    if(($batch['fecha']??null)!==$day || ($batch['turno']??null)!==$data['turno']
+        || !isset($batch['archivo']) || $batch['archivo']!==($data['archivo']??null))
+        throw new RuntimeException('El lote no corresponde a esta revisión');
+    foreach($data['analisis'] as $entry){
+        $a=$entry['datos']??[];
+        if(!is_string($a['original']??null) || strlen($a['original'])>2048
+            || !is_string($a['fecha']??null) || !is_array($a['etiquetas']??null)
+            || count($a['etiquetas'])>64)throw new RuntimeException('Artículo no válido');
+        foreach($a['etiquetas'] as $tag)
+            if(!is_string($tag)||mb_strlen($tag)>160)throw new RuntimeException('Etiqueta no válida');
+    }
+}
 require_once __DIR__.'/../app/Etiquetas.php';
 $db=new PDO('sqlite:'.__DIR__.'/../datos/prensa.sqlite');
 $db->exec('CREATE TABLE IF NOT EXISTS noticias(id TEXT PRIMARY KEY,url TEXT UNIQUE,fecha TEXT,articulo TEXT,publicada INTEGER);

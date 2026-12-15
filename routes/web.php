@@ -9,7 +9,7 @@ function leg350(){
 }
 function rows($sql,$params=[]){
     static $db;
-    $db??=new PDO('sqlite:'.base_path('datos/'.leg350().'.sqlite'));
+    $db??=App\Lectura::abrir(base_path('datos/'.leg350().'.sqlite'));
     $stmt=$db->prepare($sql);
     $stmt->execute($params);
     return $stmt->fetchAll(PDO::FETCH_ASSOC);
@@ -65,7 +65,7 @@ function page350($section,$id=null){
     if ($section !== 'investiga') $votes=array_filter($votes,fn($a)=>$match($a['titulo'].' '.$a['fecha']));
     $page=max(1,min(1000,request()->integer('pagina',1)));
     $respuesta = response()->view('sitio',compact('consulta','leg','base','section','people','filtered','meta','q','grupo','provincia','p','v','votes','members','page','id'))
-      ->header('X-Robots-Tag','noindex')->header('Referrer-Policy','no-referrer')->header('Content-Security-Policy',"default-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'");
+      ->header('X-Robots-Tag','noindex')->header('Cache-Control','private, no-store');
     $visita = request();
     $agente = (string) $visita->userAgent();
     if ($visita->isMethod('GET') && $agente !== '' &&
@@ -78,7 +78,7 @@ function page350($section,$id=null){
             'dispositivo'=>preg_match('/mobile|android|iphone|ipad/i', $agente) ? 'móvil o tableta' : 'escritorio u otro',
             'origen'=>Estadisticas::origen($visita->header('Referer', ''), $visita->getHost()),
         ];
-        if (in_array($section, ['diputado', 'votacion'], true)) $metricas[$section] = $leg.'-'.$id;
+        if (in_array($section, ['diputado', 'votacion'], true)) $metricas[$section] = $leg.'-'.($section === 'diputado' ? (int)$id : $id);
         if ($section === 'investiga' && ($consulta['nombre'] !== '' || $q !== '')) {
             $metricas['investiga'] = count($votes) || !empty($consulta['noticias']) ? 'con resultados' :
                 (count($consulta['opciones']) > 1 ? 'requiere elegir nombre' : 'sin resultados');

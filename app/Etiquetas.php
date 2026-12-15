@@ -17,7 +17,8 @@ class Etiquetas {
     static function buscar(string $query):array {
         $path=dirname(__DIR__).'/datos/prensa.sqlite';
         if(!is_file($path))return [];
-        $db=new \PDO('sqlite:'.$path);
+        require_once __DIR__.'/Lectura.php';
+        $db=Lectura::abrir($path);
         $terms=array_unique(array_filter(array_map([self::class,'clave'],preg_split('/[,#;]+/u',$query))));
         $items=[];
         foreach($db->query('SELECT n.id,n.articulo,e.clave FROM noticias n JOIN etiquetas e ON n.id=e.id WHERE publicada=1 ORDER BY fecha DESC') as $row){

@@ -1,5 +1,6 @@
 <?php
 if (PHP_SAPI !== 'cli') exit;
+umask(0077);
 chdir(dirname(__DIR__));
 if (!is_dir('datos')) mkdir('datos',0700);
 $lock=fopen('datos/import.lock','c');
@@ -8,7 +9,7 @@ function sourceFile($name) {
     $file="datos/$name.json";
     if(!in_array('--local',$_SERVER['argv'],true)){
         $url="https://raw.githubusercontent.com/MarcoAnarmo/CongresoAbierto/main/data/congreso/$name.json";
-        $raw=file_get_contents($url,false,stream_context_create(['http'=>['timeout'=>45]]));
+        $raw=file_get_contents($url,false,stream_context_create(['http'=>['timeout'=>45,'follow_location'=>0]]));
         if(!$raw) throw new Exception('Fuente no disponible');
         file_put_contents($file,$raw);
     }

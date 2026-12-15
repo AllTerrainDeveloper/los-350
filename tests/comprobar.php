@@ -19,4 +19,10 @@ foreach(['original'=>'https://news.google.com/rss/abc','sensible'=>true,'ambito'
     $test['contraste']['datos']['cronica']['parrafos'][0][$name]=$value;
     check(Cronica::crear($test)===null,"Exclusión $name");
 }
+foreach(['https://usuaria@elpais.com/espana/noticia.html','https://elpais.com:8443/espana/noticia.html'] as $link){
+    $test=$day;
+    $test['analisis'][0]['datos']['original']=$link;
+    foreach([0,1] as $i)$test['contraste']['datos']['cronica']['parrafos'][$i]['original']=$link;
+    check(Cronica::crear($test)===null,'Enlace no admitido');
+}
 echo "Pruebas editoriales correctas\n";

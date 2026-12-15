@@ -4,6 +4,9 @@
     </IfModule>
 
     RewriteEngine On
+    RewriteRule (^|/)\.(?!well-known(?:/|$)) - [F,L,NC]
+    RewriteRule ^(?!index\.php$).+\.(php[0-9]?|phtml|phar|sqlite3?|log|sql|bak|ini|sh|env|zip|tar|gz)(/|$) - [F,L,NC]
+    RewriteRule ^(storage|vendor|datos|bootstrap|config|bin)(/|$) - [F,L,NC]
 
     RewriteCond %{HTTP:Authorization} .
     RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
@@ -11,9 +14,6 @@
     RewriteCond %{HTTP:x-xsrf-token} .
     RewriteRule .* - [E=HTTP_X_XSRF_TOKEN:%{HTTP:X-XSRF-Token}]
 
-    RewriteCond %{REQUEST_FILENAME} !-d
-    RewriteCond %{REQUEST_URI} (.+)/$
-    RewriteRule ^ %1 [L,R=301]
 
     RewriteCond %{REQUEST_FILENAME} !-d
     RewriteCond %{REQUEST_FILENAME} !-f
