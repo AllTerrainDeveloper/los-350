@@ -1,7 +1,6 @@
 #!/bin/bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-# Leer únicamente configuración del despliegue. Las credenciales de despliegue se quedan en el Mac.
 getvar(){ php -r 'require "vendor/autoload.php"; echo Dotenv\Dotenv::parse(file_get_contents(".env"))[$argv[1]]??"";' "$1"; }
 app=$(getvar DEPLOY_APP_DIR)
 web=$(getvar DEPLOY_PUBLIC_DIR)

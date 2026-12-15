@@ -1,4 +1,3 @@
-@php($parte=App\Parte::ultimo())
 @if($parte)
 <section class="report" id="parte">
 <div class="heading"><h2>EL PARTE DIARIO</h2><span class="label"><i></i>{{fecha($parte['fecha'])}} · Madrid</span></div>
@@ -22,8 +21,19 @@
 @endforeach
 </div>
 </div>
+@if(isset($parte['novedades']))
+<p class="notice noon">Mediodía · {{$parte['novedades']}} enlaces nuevos ·
+@if($parte['boe_estado']===200)
+BOE del día · {{$parte['boe_nuevos']}} documentos nuevos o modificados
+@elseif($parte['boe_estado']===404)
+BOE del día sin sumario disponible
+@else
+No se pudo consultar el BOE del día
+@endif
+</p>
+@endif
 <details class="coverage"><summary>Rastreo · {{$parte['consultas']-count($parte['errores'])}} de {{$parte['consultas']}} consultas completadas · {{number_format($parte['enlaces'],0,',','.')}} enlaces candidatos</summary>
-<p>Recogida diaria a las 03:00 de Madrid. Un mismo hecho puede aparecer en varios medios. El recuento incluye resultados pendientes y no mide casos ni culpabilidad. La selección prioriza decisiones públicas, documentos oficiales y consecuencias parlamentarias.</p>
+<p>Investigación completa a las 03:00 y novedades y BOE a las 12:00, hora de Madrid. Un mismo hecho puede aparecer en varios medios. El recuento incluye resultados pendientes y no mide casos ni culpabilidad. La selección prioriza decisiones públicas, documentos oficiales y consecuencias parlamentarias.</p>
 @foreach($parte['boe']??[] as $day=>$sum)
 <p><a href="https://www.boe.es/boe/dias/{{date('Y/m/d',strtotime((string)$day))}}/">BOE · {{fecha((string)$day)}} ↗</a> · {{$sum['total'] ? $sum['total'].' documentos indexados' : 'Sin sumario recuperado'}}</p>
 @endforeach

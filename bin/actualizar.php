@@ -1,10 +1,9 @@
 <?php
-// Solo CLI. Se construye una base completa antes del cambio atómico.
 if (PHP_SAPI !== 'cli') exit;
 chdir(dirname(__DIR__));
 if (!is_dir('datos')) mkdir('datos',0700);
 $lock=fopen('datos/import.lock','c');
-if(!flock($lock,LOCK_EX|LOCK_NB)) exit;
+if(!$lock || !flock($lock,LOCK_EX|LOCK_NB)) throw new RuntimeException('Importación en curso o bloqueo no disponible');
 function sourceFile($name) {
     $file="datos/$name.json";
     if(!in_array('--local',$_SERVER['argv'],true)){

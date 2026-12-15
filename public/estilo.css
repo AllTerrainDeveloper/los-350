@@ -97,3 +97,6 @@ h1{font-size:18.3vw;margin:22px 0 8px;line-height:1.035}
 .investiga .tags{margin-bottom:40px}
 .investiga h3{margin-top:42px}
 @media(max-width:740px){.lookup{grid-template-columns:1fr}.lookup button{width:100%}}
+.update{font:13px/1.5 Plex,monospace;text-align:right;padding-top:12px}
+.noon{margin:18px 0 0;font:14px/1.5 Plex,monospace}
+@media(max-width:740px){.update{font-size:clamp(10px,2.85vw,13px);text-align:left}}

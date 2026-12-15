@@ -1,13 +1,17 @@
 <!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{ $p['nombreCompleto'] ?? $v['titulo'] ?? 'Los 350' }} · Control ciudadano del Congreso</title>
-<link rel="icon" href="/mark.svg?v=4"><link rel="stylesheet" href="/estilo.css?v=6"><script defer src="/sitio.js?v=6"></script></head>
+<link rel="icon" href="/mark.svg?v=4"><link rel="stylesheet" href="/estilo.css?v=7"><script defer src="/sitio.js?v=6"></script></head>
 <body>
 <header><div class="wrap bar">
 <a class="logo" href="/"><img src="/mark.svg?v=4" alt="">LOS 350</a>
 <nav><a href="{{$base}}/actualidad">Actualidad</a><a href="{{$base}}/diputados">Diputados</a><a href="{{$base}}/votaciones">Votaciones</a><a href="{{$base}}/metodo">Metodología</a></nav>
 <a class="btn" href="{{$base}}/investiga">Investiga <span>↗</span></a>
 </div></header>
+@php($parte=App\Parte::ultimo())
+@if($parte)
+<div class="wrap update"><time datetime="{{$parte['hora']->format('c')}}">Última actualización · {{$parte['hora']->format('d/m/Y · H:i')}} (Madrid)</time></div>
+@endif
 <main>
 @if($section==='inicio')
 <section class="hero wrap">
@@ -109,7 +113,7 @@
 <h2>METODOLOGÍA</h2>
 <div class="article"><h3>Qué puedes comprobar</h3>
 <p>Las fichas corresponden al {{fecha($meta['fecha'])}}. La última votación del archivo es del {{fecha($meta['ultima'])}}. Cada ficha enlaza a los documentos del Congreso. Consulta el original antes de sacar conclusiones.</p>
-<p>Usamos el archivo de <a href="https://github.com/MarcoAnarmo/CongresoAbierto">Congreso Abierto</a> (<a href="/datos-license.txt">licencia MIT</a>) basado en los <a href="https://www.congreso.es/es/datos-abiertos">datos oficiales del Congreso</a>. La comprobación de la fuente se programa a las 03:00 de Madrid. La fecha de los datos depende de su publicación.</p>
+<p>Usamos el archivo de <a href="https://github.com/MarcoAnarmo/CongresoAbierto">Congreso Abierto</a> (<a href="/datos-license.txt">licencia MIT</a>) basado en los <a href="https://www.congreso.es/es/datos-abiertos">datos oficiales del Congreso</a>. Cada día a las 03:00 de Madrid se revisa el archivo y se recopila la prensa. A las 12:00 se buscan novedades y se vuelve a consultar el BOE del día. La hora de actualización indica cuándo se completó el último parte o se publicó una crónica. La fecha de los datos depende de su publicación.</p>
 <h3>Cómo relacionamos los datos</h3>
 <p>El código parlamentario se cruza con la sesión y la votación dentro de cada legislatura. «No vota» no acredita ausencia. Los bienes pueden ser compartidos y las cifras declaradas no equivalen a patrimonio neto.</p>
 <p>La <a href="https://www.boe.es/buscar/doc.php?id=BOE-A-2026-20742">sesión constitutiva de la XVI</a> está convocada para el 23 de diciembre de 2026 a las 10:00. El archivo XV conserva sus fichas. Las nuevas se incorporarán cuando dispongamos de datos compatibles.</p>

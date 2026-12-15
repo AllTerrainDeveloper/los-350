@@ -32,7 +32,7 @@ if($trusted){
     $files=glob(__DIR__.'/../datos/prensa/????-??-??/lote.json');
     if($files) App\Parte::generar(dirname(end($files)));
 }
-if(!$trusted && isset($data['contraste'])){
+if(!$trusted && ($data['turno']??'completa')==='completa' && isset($data['contraste'])){
     require_once __DIR__.'/../app/Cronica.php';
     $story=App\Cronica::crear($data);
     if($story && basename(realpath(dirname($file)))===$data['fecha']){

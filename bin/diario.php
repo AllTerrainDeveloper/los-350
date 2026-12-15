@@ -4,17 +4,34 @@ if(PHP_SAPI!=='cli')exit;
 date_default_timezone_set('Europe/Madrid');
 chdir(dirname(__DIR__));
 umask(0077);
-$today=date('Y-m-d');
+require_once 'app/Edicion.php';
+require_once 'app/Etiquetas.php';
+require_once 'app/Parte.php';
+$inicio=time();
+$turno=in_array('--mediodia',$argv,true) ? 'mediodia' :
+    (in_array('--ahora',$argv,true) ? 'completa' : App\Edicion::turno((int)date('G',$inicio)));
+if(!$turno)exit;
+$mediodia=$turno==='mediodia';
+$sufijo=$mediodia?'-12':'';
+$today=date('Y-m-d',$inicio);
 $dir="datos/prensa/$today";
 if(!is_dir($dir))mkdir($dir,0700,true);
 $lock=fopen("$dir/lock",'c');
 if(!flock($lock,LOCK_EX|LOCK_NB))exit;
-$manual=in_array('--ahora',$argv,true);
-if(!$manual && ((int)date('G')<3 || is_file("$dir/lote.json")))exit;
+$destino="$dir/lote$sufijo.json";
+if(is_file($destino) && !in_array('--ahora',$argv,true)){
+    if(!is_file("$dir/parte.json") || filemtime($destino)>filemtime("$dir/parte.json"))App\Parte::generar($dir);
+    exit;
+}
+$anterior=$mediodia && is_file("$dir/lote.json") ? json_decode(file_get_contents("$dir/lote.json"),true,512,JSON_THROW_ON_ERROR):[];
+$desde=$mediodia ? (isset($anterior['corte']) ? strtotime($anterior['corte']) :
+    ($anterior ? filemtime("$dir/lote.json") : strtotime("$today 03:00"))) : $inicio-48*3600;
 $out=[]; $code=0;
-try { (static function(){ require __DIR__.'/actualizar.php'; })(); }
-catch(Throwable $e){ $code=1; $out[]=$e->getMessage(); }
-file_put_contents("$dir/importacion.log",implode("\n",$out)."\nEstado: $code");
+if(!$mediodia){
+    try { (static function(){ require __DIR__.'/actualizar.php'; })(); }
+    catch(Throwable $e){ $code=1; $out[]=$e->getMessage(); }
+    file_put_contents("$dir/importacion.log",implode("\n",$out)."\nEstado: $code");
+}
 $leg=is_file('datos/XVI.sqlite')?'XVI':'XV';
 $db=new PDO("sqlite:datos/$leg.sqlite");
 $people=[]; $parties=[];
@@ -32,8 +49,9 @@ foreach(array_chunk(array_keys($parties),3) as $chunk)
 $hosts=explode(' ','elpais.com eldiario.es publico.es infolibre.es elperiodico.com elmundo.es abc.es larazon.es elespanol.com okdiario.com theobjective.com elsaltodiario.com efe.com europapress.es elconfidencial.com civio.es maldita.es boe.es congreso.es lavozdegalicia.es lavanguardia.com elcorreo.com');
 foreach($hosts as $host)$queries[]=['medio',[$host],"site:$host (Congreso OR diputados OR política)"];
 $articles=[];$coverage=[];
+$ventana=$mediodia ? ' when:'.max(1,(int)ceil(($inicio-$desde)/3600)).'h' : ' when:2d';
 foreach($queries as $idx=>[$type,$ids,$query]){
-    $url='https://news.google.com/rss/search?'.http_build_query(['q'=>$query.' when:2d','hl'=>'es','gl'=>'ES','ceid'=>'ES:es']);
+    $url='https://news.google.com/rss/search?'.http_build_query(['q'=>$query.$ventana,'hl'=>'es','gl'=>'ES','ceid'=>'ES:es']);
     $ch=curl_init($url);
     curl_setopt_array($ch,[CURLOPT_TIMEOUT=>7,CURLOPT_RETURNTRANSFER=>true,CURLOPT_USERAGENT=>'Los350/1.0']);
     $body=curl_exec($ch);
@@ -43,7 +61,7 @@ foreach($queries as $idx=>[$type,$ids,$query]){
     $count=0;
     if($ok)foreach($feed->channel->item as $item){
         $date=strtotime((string)$item->pubDate);
-        if(!$date || $date<time()-48*3600 || $date>time()+600)continue;
+        if(!$date || $date<$desde || $date>$inicio)continue;
         $title=(string)$item->title;
         $src=(string)$item->source;
         $link=(string)$item->link;
@@ -58,13 +76,18 @@ foreach($queries as $idx=>[$type,$ids,$query]){
 }
 require_once __DIR__.'/../app/Cronica.php';
 require_once __DIR__.'/../app/Originales.php';
-[$lead,$fail]=App\Originales::elegir(time());
+[$lead,$fail]=App\Originales::elegir($inicio,$mediodia?$desde:null,$anterior['portada']['original']??'');
 require_once __DIR__.'/../app/Boletin.php';
-$boe=App\Boletin::cargar($dir);
-$lote=['cronica_previa'=>App\Cronica::ultimas()[0]??null,'boe'=>$boe,'portada'=>$lead,'fallos_rss'=>$fail,'antecedentes'=>require __DIR__.'/../resources/control.php','fecha'=>$today,'modelo'=>'gpt-6.2-sol','archivo'=>$leg,'fuente_actualizada'=>$code===0,'personas'=>$people,'consultas'=>$coverage,'articulos'=>array_values($articles)];
-file_put_contents("$dir/lote.tmp",json_encode($lote,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR));
-rename("$dir/lote.tmp","$dir/lote.json");
+$boe=App\Boletin::cargar($dir,$mediodia);
+if(!in_array('consultado',array_column($coverage,2),true) && !$lead && !$boe['documentos']){
+    throw new RuntimeException('Fuentes no disponibles. Se conserva el último parte.');
+}
+if($mediodia){
+    $articles=App\Edicion::novedades($anterior['articulos']??[],$articles,$desde,$inicio);
+    $boe['documentos']=App\Edicion::cambiosBoe($anterior['boe']['documentos']??[],$boe['documentos']);
+}
+$lote=['turno'=>$turno,'desde'=>date('c',$desde),'corte'=>date('c',$inicio),'finalizado'=>date('c'),'cronica_previa'=>App\Cronica::ultimas()[0]??null,'boe'=>$boe,'portada'=>$lead,'fallos_rss'=>$fail,'antecedentes'=>require __DIR__.'/../resources/control.php','fecha'=>$today,'modelo'=>'gpt-6.2-sol','archivo'=>$leg,'fuente_actualizada'=>$mediodia?null:($code===0),'personas'=>$people,'consultas'=>$coverage,'articulos'=>array_values($articles)];
+$json=json_encode($lote,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR);
+if(file_put_contents("$destino.tmp",$json)!==strlen($json) || !rename("$destino.tmp",$destino))throw new RuntimeException('Error al guardar el lote');
 echo count($people).' fichas, '.count($articles).' artículos, '.count(array_filter($coverage,fn($c)=>$c[2]==='fallo'))." consultas fallidas\n";
-require_once __DIR__.'/../app/Etiquetas.php';
-require_once __DIR__.'/../app/Parte.php';
 App\Parte::generar($dir);

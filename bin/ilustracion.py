@@ -1,4 +1,3 @@
-# Grabado vectorial de la portada
 import math as m,random as r
 r.seed(350)
 out=open('public/ojo.svg','w')

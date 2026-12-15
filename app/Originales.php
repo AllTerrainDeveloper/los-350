@@ -1,7 +1,7 @@
 <?php
 namespace App;
 class Originales {
-    public static function elegir(int $cut):array {
+    public static function elegir(int $cut, ?int $desde=null, string $excluir=""):array {
         $feeds=[
             'elpais.com'=>['El País','https://feeds.elpais.com/mrss-s/pages/ep/site/elpais.com/section/espana/portada'],
             'www.eldiario.es'=>['elDiario.es','https://www.eldiario.es/rss/section/1000/'],
@@ -16,13 +16,13 @@ class Originales {
                 $link=explode('?',(string)$item->link)[0];
                 $time=strtotime((string)$item->pubDate);
                 $title=trim(strip_tags((string)$item->title));
-                if(!Cronica::neutral($title)||!$title||$time<$cut-86400||$time>$cut||parse_url($link,PHP_URL_HOST)!==$host||!str_starts_with($link,'https://')||strlen(parse_url($link,PHP_URL_PATH)??'')<15)continue;
+                if($link===$excluir||!Cronica::neutral($title)||!$title||$time<($desde??($cut-86400))||$time>$cut||parse_url($link,PHP_URL_HOST)!==$host||!str_starts_with($link,'https://')||strlen(parse_url($link,PHP_URL_PATH)??'')<15)continue;
                 if(preg_match('/acus|investigad|denunci|delito|fraude|corrup|juez|fiscal|imput|detenid|violen|víctim|menor|abus|opinión|directo|escándal|conden|presunt|querell|polémic|insult/iu',$title))continue;
                 $topics=[];
                 foreach(['Congreso'=>'congreso|diputad','Legislación'=>'decreto|proyecto de ley|aprueba la ley','Presupuestos'=>'presupuest','Investidura'=>'investidura','Votaciones'=>'votación|vota el','Senado'=>'senado','Consejo de Ministros'=>'consejo de ministros'] as $label=>$rx)
                     if(preg_match('/'.$rx.'/iu',$title))$topics[]=$label;
                 if(!$topics)continue;
-                $list[]=['titular'=>$title,'medio'=>$name,'original'=>$link,'fecha'=>date('Y-m-d',$time),'etiquetas'=>$topics,'contexto'=>'Titular del medio. Selección automática por su relación con '.implode(', ',$topics).'. Pendiente de contraste editorial.','rank'=>count($topics)*100000+$time];
+                $list[]=['titular'=>$title,'medio'=>$name,'original'=>$link,'fecha'=>date('Y-m-d',$time),'etiquetas'=>$topics,'contexto'=>'Titular del medio. Selección automática por su relación con '.implode(', ',$topics).'. Pendiente de contraste editorial.','publicacion'=>date('c',$time),'rank'=>count($topics)*100000+$time];
             }
         }
         usort($list,fn($a,$b)=>$b['rank']<=>$a['rank']);

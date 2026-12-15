@@ -15,7 +15,7 @@ shutil.copyfile(root/'bin/prensa.py',worker/'prensa.py')
 label='es.los350.prensa'
 dest=Path.home()/'Library'/'LaunchAgents'/(label+'.plist')
 dest.parent.mkdir(exist_ok=True,parents=True)
-plist=dict(Label=label,ProgramArguments=[sys.executable,str(worker/'prensa.py')],StartCalendarInterval=dict(Hour=3,Minute=0),
+plist=dict(Label=label,ProgramArguments=[sys.executable,str(worker/'prensa.py')],StartCalendarInterval=[dict(Hour=h,Minute=0) for h in (3,12)],
     EnvironmentVariables={'PATH':str(Path(shutil.which('codex')).parent)+':/usr/bin:/bin:/opt/homebrew/bin'},
     StandardOutPath=str(worker/'ejecucion.log'),StandardErrorPath=str(worker/'errores.log'))
 dest.write_bytes(plistlib.dumps(plist))

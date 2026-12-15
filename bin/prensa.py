@@ -1,4 +1,4 @@
-"""Revisión privada de prensa. No publica. Solo necesita Python 3.11, SSH y Codex CLI."""
+"""Análisis de prensa para las ediciones de las 03:00 y 12:00 de Madrid."""
 from datetime import datetime
 from zoneinfo import ZoneInfo
 from pathlib import Path
@@ -59,7 +59,7 @@ def related_boe(text,docs):
         return {word for word in re.findall(r'[a-z0-9]+',unicodedata.normalize('NFKD',value.lower()).encode('ascii','ignore').decode())
                 if (len(word)>4 or word.isdigit()) and word not in {'entre','sobre','desde','hasta','resolucion','espana','estado','ministerio','publica','general','gobierno','diciembre','2026'}}
     keys=terms(text)
-    scores=[(len(keys & terms(d['titulo'])),key) for key,d in docs.items()]
+    scores=[(len(keys & terms(d['titulo'])),key) for key,d in (docs or {}).items()]
     return {key:docs[key] for score,key in sorted(scores,reverse=True)[:8] if score}
 def check(url,context='',docs=None):
     if not direct(url): raise ValueError('Falta original')
@@ -86,7 +86,9 @@ if __name__=='__main__' and len(sys.argv)>1 and sys.argv[1]=='verificar':
     sys.exit()
 
 def process(batch):
-    # Las pistas se priorizan por relevancia parlamentaria. No equivalen a evidencia.
+    noon=batch.get('turno')=='mediodia'
+    docs=batch.get('boe',{}).get('documentos') or {}
+    limit=1 if noon else 3
     def normalized(t):
         return ''.join(c for c in unicodedata.normalize('NFD',t.casefold()) if not unicodedata.combining(c))
     candidates={}
@@ -98,14 +100,23 @@ def process(batch):
         rank=3*bool(re.search(r'\b(congreso|diputad\w+|cortes|hemiciclo|investidura)\b',key))+2*int(material)
         if rank:
             candidates.setdefault(key,(rank,entry['fecha'],entry['medio'],text))
-    shortlist=sorted(candidates.values(),reverse=True)[:55]
-    result={'fecha':batch['fecha'],'estado':'revision','archivo':batch['archivo'],'candidatos':len(batch['articulos']),
+    shortlist=sorted(candidates.values(),reverse=True)[:15 if noon else 55]
+    result={'turno':batch.get('turno','completa'),'fecha':batch['fecha'],'estado':'revision','archivo':batch['archivo'],'candidatos':len(batch['articulos']),
             'titulares_priorizados':len(shortlist),'analisis':[],'fallos':[]}
-    if not shortlist: return result
-    lead=agent(discover,{'fecha':batch['fecha'],'pistas':shortlist,'portada':batch.get('portada'),'fichas_nombre_partido_grupo_provincia_alta':batch['personas']},record(hechos=array(story)))
+    if not shortlist and not batch.get('portada') and not (noon and docs): return result
+    payload={'fecha':batch['fecha'],'pistas':shortlist,'portada':batch.get('portada'),
+             'fichas_nombre_partido_grupo_provincia_alta':batch['personas']}
+    instruction=discover
+    if noon:
+        payload.update(desde=batch['desde'],hasta=batch['corte'],
+                       boe_nuevo={k:d['titulo'] for k,d in docs.items() if k.startswith('BOE-A-')})
+        instruction=discover.replace('hasta tres hechos parlamentarios relevantes de las últimas 48 horas',
+                                     'como máximo un hecho nuevo del intervalo desde–hasta')
+        instruction+=' Limítate a las pistas nuevas y al BOE del día. Examina las disposiciones relevantes en boe.es. Excluye antecedentes sin cambios y no redactes la crónica.'
+    lead=agent(instruction,payload,record(hechos=array(story)))
     result['rastreo']=lead
     seen=set(); contexts={}
-    if batch.get('portada'): seen.add(batch['portada']['original'])
+    if batch.get('portada') and not noon: seen.add(batch['portada']['original'])
     for event in lead['datos']['hechos']:
         for person in event['participantes']:
             key=person['mandato']
@@ -115,43 +126,45 @@ def process(batch):
                 person['mandato']=''
         for ref in event['originales']:
             url=ref['url']
-            if url in seen or len(seen)>=3: continue
+            if url in seen or len(seen)>=limit: continue
             seen.add(url)
             contexts[url]=event['hecho']
     with ThreadPoolExecutor(max_workers=3) as pool:
-        jobs={url:pool.submit(check,url,contexts.get(url,''),batch.get('boe',{}).get('documentos',{})) for url in sorted(seen)}
+        jobs={url:pool.submit(check,url,contexts.get(url,''),docs) for url in sorted(seen)}
         for url,job in jobs.items():
             try: result['analisis'].append(job.result())
             except Exception as e: result['fallos'].append([url,type(e).__name__])
-    if result['analisis']:
+    if result['analisis'] and not noon:
         try:
             result['contraste']=agent(editor,
                 {'corte':batch['fecha']+' 03:00 Europe/Madrid','antecedentes':batch.get('antecedentes',{}),
                  'cronica_previa':batch.get('cronica_previa'),'noticias':[i['datos'] for i in result['analisis']]},editor_schema)
         except Exception as e: result['fallos'].append(['contraste',type(e).__name__])
-    if not seen:result['fallos'].append('Sin originales recuperados')
+    if not seen and not noon:result['fallos'].append('Sin originales recuperados')
     return result
 
 def nightly():
     now=datetime.now(ZoneInfo('Europe/Madrid'))
     if now.hour<3:return
     day=now.date().isoformat()
+    suffix='-12' if now.hour>=12 else ''
+    edition=day+suffix
     state=ROOT/'estado'
     state.mkdir(exist_ok=True)
     lock=(state/'lock').open('w')
     fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
-    if (state/(day+'.ok')).exists():return
+    if (state/(edition+'.ok')).exists():return
     config=json.loads((ROOT/'conexion.json').read_text())
     folder=config['DEPLOY_APP_DIR']+'/datos/prensa/'+day
     if not re.fullmatch('/home/u[0-9]+/domains/[a-zA-Z0-9.-]+/los-350/datos/prensa/[0-9-]+',folder): raise ValueError('Ruta')
     def ssh(command,data=None):
         return sp.run(['/usr/bin/ssh','-o','BatchMode=yes','-o','StrictHostKeyChecking=yes','-o','ConnectTimeout=15','-p',config['DEPLOY_PORT'],'-i',config['DEPLOY_SSH_KEY'],config['DEPLOY_USER']+'@'+config['DEPLOY_HOST'],'cd '+folder+' && '+command],input=data,capture_output=True,timeout=60)
-    if ssh('test -f revision.json').returncode==0:
-        (state/(day+'.ok')).touch()
+    if ssh(f'test -f revision{suffix}.json').returncode==0:
+        (state/(edition+'.ok')).touch()
         return
     import time
     for attempt_no in range(12):
-        fetched=ssh('cat lote.json')
+        fetched=ssh(f'cat lote{suffix}.json')
         if not fetched.returncode:break
         time.sleep(30)
     if fetched.returncode:
@@ -159,17 +172,19 @@ def nightly():
         return
     batch=json.loads(fetched.stdout)
     if batch['fecha']!=day or batch['modelo']!='gpt-6.2-sol':raise ValueError('Lote inesperado')
-    output=state/(day+'.json')
+    if batch.get('turno')!=('mediodia' if suffix else 'completa'):raise ValueError('Turno inesperado')
+    output=state/(edition+'.json')
     if not output.exists():
-        attempt=state/(day+'.intentos')
+        attempt=state/(edition+'.intentos')
         if attempt.exists() and len(attempt.read_text().splitlines())>=1:return
         with attempt.open('a') as f:print(now,file=f)
         result=process(batch)
         partial=output.with_suffix('.tmp')
         partial.write_text(json.dumps(result,ensure_ascii=False))
         partial.replace(output)
-    sent=ssh('umask 077 && cat > revision.tmp && php ../../../bin/indexar.php revision.tmp && mv revision.tmp revision.json',output.read_bytes())
+    remote='revision'+suffix
+    sent=ssh(f'umask 077 && cat > {remote}.tmp && php ../../../bin/indexar.php {remote}.tmp && mv {remote}.tmp {remote}.json',output.read_bytes())
     sent.check_returncode()
-    (state/(day+'.ok')).touch()
+    (state/(edition+'.ok')).touch()
     print(now,'Revisión entregada')
 if __name__=='__main__':nightly()
