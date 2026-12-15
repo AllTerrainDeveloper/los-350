@@ -90,3 +90,10 @@ h1{font-size:18.3vw;margin:22px 0 8px;line-height:1.035}
 .cronica a{font:13px Plex;overflow-wrap:anywhere}
 .report>.more{margin:0 0 60px}
 @media(max-width:740px){.cronica{display:block}.cronica h3{margin:12px 0}.cronica section{margin-bottom:20px}.cronica p{font-size:18px}}
+.lookup{display:grid;grid-template-columns:1fr 1fr auto;align-items:end;gap:14px}
+.lookup label{font:14px Plex;min-width:0}
+.lookup input{display:block;width:100%;margin-top:7px;font:17px Arial}
+.lookup button{min-height:50px}
+.investiga .tags{margin-bottom:40px}
+.investiga h3{margin-top:42px}
+@media(max-width:740px){.lookup{grid-template-columns:1fr}.lookup button{width:100%}}

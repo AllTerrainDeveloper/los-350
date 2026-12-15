@@ -1,6 +1,7 @@
 <?php
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
+use App\Investigacion;
 
 function leg350(){
     return request()->segment(1)==='xv' ? 'XV' : (is_file(base_path('datos/XVI.sqlite')) ? 'XVI' : 'XV');
@@ -25,12 +26,30 @@ function page350($section,$id=null){
     $people=rows('SELECT id,nombre,grupo,provincia FROM personas ORDER BY id');
     usort($people,fn($a,$b)=>strcmp(Str::ascii($a['nombre']),Str::ascii($b['nombre'])));
     $meta=rows('SELECT fecha, (SELECT count(*) FROM votos) AS total,(SELECT max(fecha) FROM votos) AS ultima FROM meta')[0];
-    $q=trim(substr(request()->string('q')->toString(),0,120));
+    $q=trim(mb_substr(request()->string('q')->toString(),0,120));
     $grupo=request()->string('grupo')->toString();
     $provincia=request()->string('provincia')->toString();
     $match=fn($s)=>str_contains(Str::lower(Str::ascii($s)),Str::lower(Str::ascii($q)));
     $filtered=array_filter($people,fn($p)=>(!$grupo||$grupo===$p['grupo'])&&(!$provincia||$provincia===$p['provincia'])&&$match(implode(' ',$p)));
     $votes=$members=[]; $p=$v=null;
+    $consulta = [];
+    if ($section === 'investiga') {
+        $nombre = trim(mb_substr(request()->string('nombre')->toString(),0,120));
+        $consulta = Investigacion::resolver($people,$nombre,$q);
+        $persona = $consulta['persona'];
+        $q = $consulta['tema'];
+        if ($persona || ($q !== '' && $consulta['nombre'] === '')) {
+            $consulta['noticias'] = Investigacion::noticias($q, $persona ? $leg.'-'.$persona['id'] : null);
+            $votes = $persona
+                ? rows('SELECT id,fecha,titulo,sentido FROM votos JOIN sentidos ON voto=id WHERE persona=? ORDER BY fecha DESC,votos.rowid DESC',[$persona['id']])
+                : rows('SELECT id,fecha,titulo FROM votos ORDER BY fecha DESC,rowid DESC');
+            $controles = $leg === 'XV' ? array_column(require resource_path('control.php'),null,6) : [];
+            $votes = array_filter($votes, function($voto) use ($controles,$q){
+                $extra = $controles[$voto['id']][2] ?? '';
+                return Investigacion::coincide($voto['titulo'].' '.$extra.' '.$voto['fecha'],$q);
+            });
+        }
+    }
     if($section==='diputado'){
         $p=json_decode(rows('SELECT datos FROM personas WHERE id=?',[$id])[0]['datos']??'null',true);
         abort_unless($p,404);
@@ -42,15 +61,20 @@ function page350($section,$id=null){
         abort_unless($v,404);
         $members=rows('SELECT id,nombre,grupo,sentido FROM sentidos JOIN personas ON persona=id WHERE voto=? ORDER BY grupo,nombre',[$id]);
     }
-    $votes=array_values(array_filter($votes,fn($a)=>$match($a['titulo'].' '.$a['fecha'])));
+    if ($section !== 'investiga') $votes=array_filter($votes,fn($a)=>$match($a['titulo'].' '.$a['fecha']));
     $page=max(1,min(1000,request()->integer('pagina',1)));
-    return response()->view('sitio',compact('leg','base','section','people','filtered','meta','q','grupo','provincia','p','v','votes','members','page','id'))
+    return response()->view('sitio',compact('consulta','leg','base','section','people','filtered','meta','q','grupo','provincia','p','v','votes','members','page','id'))
       ->header('X-Robots-Tag','noindex')->header('Referrer-Policy','no-referrer')->header('Content-Security-Policy',"default-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'");
 }
 Route::get('/',fn()=>page350('inicio'));
 Route::prefix('{leg}')->where(['leg'=>'xv|xvi'])->group(function(){
 Route::get('/',fn()=>page350('inicio'));
-foreach(['diputados','votaciones','actualidad','metodo','pregunta'] as $s) Route::get('/'.$s,fn()=>page350($s));
+foreach(['diputados','votaciones','actualidad','metodo','investiga'] as $s) Route::get('/'.$s,fn()=>page350($s));
+Route::get('/pregunta',function($leg){
+    $persona=request()->integer('persona');
+    $nombre=$persona ? (rows('SELECT nombre FROM personas WHERE id=?',[$persona])[0]['nombre']??'') : '';
+    return redirect('/'.$leg.'/investiga'.($nombre ? '?nombre='.urlencode($nombre) : ''));
+});
 Route::get('/diputado/{id}',fn($leg,$id)=>page350('diputado',$id))->whereNumber('id');
 Route::get('/votacion/{id}',fn($leg,$id)=>page350('votacion',$id))->where('id','s[0-9]+-v[0-9]+');
 });

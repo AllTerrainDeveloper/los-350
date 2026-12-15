@@ -1,12 +1,12 @@
 <!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{ $p['nombreCompleto'] ?? $v['titulo'] ?? 'Los 350' }} · Control ciudadano del Congreso</title>
-<link rel="icon" href="/mark.svg?v=4"><link rel="stylesheet" href="/estilo.css?v=5"><script defer src="/sitio.js"></script></head>
+<link rel="icon" href="/mark.svg?v=4"><link rel="stylesheet" href="/estilo.css?v=6"><script defer src="/sitio.js?v=6"></script></head>
 <body>
 <header><div class="wrap bar">
 <a class="logo" href="/"><img src="/mark.svg?v=4" alt="">LOS 350</a>
 <nav><a href="{{$base}}/actualidad">Actualidad</a><a href="{{$base}}/diputados">Diputados</a><a href="{{$base}}/votaciones">Votaciones</a><a href="{{$base}}/metodo">Metodología</a></nav>
-<a class="btn" href="{{$base}}/pregunta">Pide cuentas <span>↗</span></a>
+<a class="btn" href="{{$base}}/investiga">Investiga <span>↗</span></a>
 </div></header>
 <main>
 @if($section==='inicio')
@@ -14,8 +14,8 @@
 <div class="copy">
 <div class="label"><i></i> Observatorio ciudadano del Congreso</div>
 <h1>OS ESTAMOS<br><em>VIGILANDO.</em></h1>
-<p>Qué votan, cuánto cobran y qué bienes declaran. <br>Busca a quienes te representan y pídeles cuentas.</p>
-<form action="{{$base}}/diputados" class="search"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="M15 15L22 22"/></svg><input name="q" placeholder="Nombre, grupo o provincia" aria-label="Buscar por nombre, grupo o provincia" maxlength="120"><button aria-label="Buscar">→</button></form>
+<p>Qué votan, cuánto cobran y qué bienes declaran. <br>Cruza un nombre con un tema y consulta las fuentes.</p>
+<form action="{{$base}}/investiga" class="search"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="M15 15L22 22"/></svg><input name="q" placeholder="Nombre, tema o ambos" aria-label="Buscar por nombre, tema o ambos" maxlength="120"><button aria-label="Buscar">→</button></form>
 </div>
 <div class="print" aria-hidden="true"><img src="/ojo.svg?v=4" alt=""></div>
 </section>
@@ -69,7 +69,7 @@
 @php($pat=$p['patrimonio'])
 <h2>{{$p['nombreCompleto']}}</h2>
 <p>{{$p['grupo']}} · {{$p['circunscripcion']}} · Alta {{fecha($p['fechaAlta'])}}</p>
-<a class="btn" href="{{$base}}/pregunta?persona={{$id}}">Pide cuentas ↗</a> <a href="{{oficial($p['fichaUrl'])}}">Ficha oficial ↗</a>
+<a class="btn" href="{{$base}}/investiga?nombre={{urlencode($p['nombreCompleto'])}}">Investigar por tema ↗</a> <a href="{{oficial($p['fichaUrl'])}}">Ficha oficial ↗</a>
 <div class="cols"><section><h3>Retribución mensual</h3>
 @foreach(['asignacion'=>'Asignación','complementoMesa'=>'Complemento de Mesa','gastosRepresentacion'=>'Representación','gastosLibreDisposicion'=>'Libre disposición','indemnizacion'=>'Indemnización'] as $key=>$name)
 <div class="pair">{{$name}} <b>{{euros($p['retribucion']['mensual'][$key]??null)}}</b></div>@endforeach
@@ -103,12 +103,8 @@
 @forelse($members as $m)
 <a class="row" href="{{$base}}/diputado/{{$m['id']}}"><strong>{{$m['nombre']}}</strong><span>{{$m['grupo']}}</span><span>{{sentido($m['sentido'])}}</span><b>↗</b></a>
 @empty<p>Sin desglose nominal disponible.</p>@endforelse
-@elseif($section==='pregunta')
-<h2>PIDE CUENTAS</h2>
-<div class="article"><p>Prepara una pregunta sobre la legislatura {{$leg}}. Copia el texto y consulta las vías de contacto de la ficha oficial. Nada se envía automáticamente.</p>
-<label>Representante<select id="destino"><option value="">Elige una persona</option>@foreach($people as $a)<option value="{{$a['id']}}" @selected(request('persona')==$a['id'])>{{$a['nombre']}} · {{$a['provincia']}}</option>@endforeach</select></label>
-<label>Tu pregunta<textarea rows="5" id="texto">¿Qué medidas impulsó durante la legislatura {{$leg}} para mejorar el acceso a la vivienda en su circunscripción? ¿Puede indicar los expedientes y sus resultados?</textarea></label>
-<button id="copiar">Copiar pregunta</button> <a id="contacto" hidden>Ficha y contacto ↗</a><p role="status" id="estado"></p></div>
+@elseif($section==='investiga')
+@include('investiga',$consulta)
 @elseif($section==='metodo')
 <h2>METODOLOGÍA</h2>
 <div class="article"><h3>Qué puedes comprobar</h3>
@@ -118,7 +114,7 @@
 <p>El código parlamentario se cruza con la sesión y la votación dentro de cada legislatura. «No vota» no acredita ausencia. Los bienes pueden ser compartidos y las cifras declaradas no equivalen a patrimonio neto.</p>
 <p>La <a href="https://www.boe.es/buscar/doc.php?id=BOE-A-2026-20742">sesión constitutiva de la XVI</a> está convocada para el 23 de diciembre de 2026 a las 10:00. El archivo XV conserva sus fichas. Las nuevas se incorporarán cuando dispongamos de datos compatibles.</p>
 <p>La sección de actualidad es una selección editorial. Los titulares se resumen con palabras propias. Un enlace abre la noticia del medio. Las coincidencias automáticas y los análisis de IA permanecen en revisión privada. Buscar un nombre no demuestra su participación.</p>
-<p>Proyecto ciudadano independiente. Sin publicidad ni rastreadores de terceros. Las preguntas se preparan en tu dispositivo.</p></div>
+<p>Proyecto ciudadano independiente. Sin publicidad ni rastreadores de terceros. Las consultas se resuelven con los registros publicados en el archivo.</p></div>
 @endif
 @if(in_array($section,['diputado','votaciones']))
 <h2 id="votos">VOTACIONES</h2>
