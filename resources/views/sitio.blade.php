@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{ $p['nombreCompleto'] ?? $v['titulo'] ?? 'Los 350' }} · Control ciudadano del Congreso</title>
-<link rel="icon" href="/mark.svg?v=4"><link rel="stylesheet" href="/estilo.css?v=7"><script defer src="/sitio.js?v=6"></script></head>
+<link rel="icon" href="/mark.svg?v=4"><link rel="stylesheet" href="/estilo.css?v=8"><script defer src="/sitio.js?v=6"></script></head>
 <body>
 <header><div class="wrap bar">
 <a class="logo" href="/"><img src="/mark.svg?v=4" alt="">LOS 350</a>
@@ -130,5 +130,13 @@
 <p>@if($page>1)<a href="?q={{urlencode($q)}}&pagina={{$page-1}}#votos">← Anterior</a>@endif · {{$page}} · @if(count($votes)>$page*20)<a href="?q={{urlencode($q)}}&pagina={{$page+1}}#votos">Siguiente →</a>@endif</p>
 @endif
 </div></main>
-<footer><div class="wrap bar"><a class="logo" href="/"><img src="/mark.svg?v=4" alt="">LOS 350</a><a href="{{$base}}/metodo">Fuentes y metodología ↗</a></div></footer>
+<footer>
+<div class="wrap footer-contribute">
+<h2>¿No estás de acuerdo?</h2>
+<p>Si un dato te parece incorrecto, crees que falta contexto o quieres proponer un cambio, abre una issue. Incluye la página, qué cambiarías y la fuente que lo respalda, si la tienes.</p>
+<a class="btn" href="https://github.com/AllTerrainDeveloper/los-350/issues/new">Abrir una issue en GitHub ↗</a>
+<p class="notice">Durante las pruebas, el repositorio requiere acceso.</p>
+</div>
+<div class="wrap bar"><a class="logo" href="/"><img src="/mark.svg?v=4" alt="">LOS 350</a><a href="{{$base}}/metodo">Fuentes y metodología ↗</a></div>
+</footer>
 </body></html>

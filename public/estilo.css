@@ -100,3 +100,7 @@ h1{font-size:18.3vw;margin:22px 0 8px;line-height:1.035}
 .update{font:13px/1.5 Plex,monospace;text-align:right;padding-top:12px}
 .noon{margin:18px 0 0;font:14px/1.5 Plex,monospace}
 @media(max-width:740px){.update{font-size:clamp(10px,2.85vw,13px);text-align:left}}
+.footer-contribute{padding-block:28px 20px;border-bottom:1px solid}
+.footer-contribute h2{font-size:clamp(28px,4vw,48px);margin:0 0 12px}
+.footer-contribute p{max-width:65ch}
+.footer-contribute .notice{margin:12px 0 0}
