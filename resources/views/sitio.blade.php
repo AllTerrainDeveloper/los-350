@@ -118,7 +118,7 @@
 <p>El código parlamentario se cruza con la sesión y la votación dentro de cada legislatura. «No vota» no acredita ausencia. Los bienes pueden ser compartidos y las cifras declaradas no equivalen a patrimonio neto.</p>
 <p>La <a href="https://www.boe.es/buscar/doc.php?id=BOE-A-2026-20742">sesión constitutiva de la XVI</a> está convocada para el 23 de diciembre de 2026 a las 10:00. El archivo XV conserva sus fichas. Las nuevas se incorporarán cuando dispongamos de datos compatibles.</p>
 <p>La sección de actualidad es una selección editorial. Los titulares se resumen con palabras propias. Un enlace abre la noticia del medio. Las coincidencias automáticas y los análisis de IA permanecen en revisión privada. Buscar un nombre no demuestra su participación.</p>
-<p>Proyecto ciudadano independiente. Sin publicidad ni rastreadores de terceros. Las consultas se resuelven con los registros publicados en el archivo.</p></div>
+<p>Proyecto ciudadano independiente. Sin publicidad ni rastreadores de terceros. Contamos visitas y resultados de búsqueda de forma agregada, sin guardar los términos consultados. Las consultas se resuelven con los registros publicados en el archivo.</p></div>
 @endif
 @if(in_array($section,['diputado','votaciones']))
 <h2 id="votos">VOTACIONES</h2>

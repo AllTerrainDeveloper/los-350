@@ -2,6 +2,7 @@
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
 use App\Investigacion;
+use App\Estadisticas;
 
 function leg350(){
     return request()->segment(1)==='xv' ? 'XV' : (is_file(base_path('datos/XVI.sqlite')) ? 'XVI' : 'XV');
@@ -63,8 +64,32 @@ function page350($section,$id=null){
     }
     if ($section !== 'investiga') $votes=array_filter($votes,fn($a)=>$match($a['titulo'].' '.$a['fecha']));
     $page=max(1,min(1000,request()->integer('pagina',1)));
-    return response()->view('sitio',compact('consulta','leg','base','section','people','filtered','meta','q','grupo','provincia','p','v','votes','members','page','id'))
+    $respuesta = response()->view('sitio',compact('consulta','leg','base','section','people','filtered','meta','q','grupo','provincia','p','v','votes','members','page','id'))
       ->header('X-Robots-Tag','noindex')->header('Referrer-Policy','no-referrer')->header('Content-Security-Policy',"default-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'");
+    $visita = request();
+    $agente = (string) $visita->userAgent();
+    if ($visita->isMethod('GET') && $agente !== '' &&
+        !preg_match('/bot|crawl|spider|preview|headless|uptime/i', $agente) &&
+        !str_contains($visita->header('Sec-Purpose', ''), 'prefetch') &&
+        $visita->header('Purpose') !== 'prefetch') {
+        $metricas = [
+            'seccion'=>$section,
+            'legislatura'=>$leg,
+            'dispositivo'=>preg_match('/mobile|android|iphone|ipad/i', $agente) ? 'móvil o tableta' : 'escritorio u otro',
+            'origen'=>Estadisticas::origen($visita->header('Referer', ''), $visita->getHost()),
+        ];
+        if (in_array($section, ['diputado', 'votacion'], true)) $metricas[$section] = $leg.'-'.$id;
+        if ($section === 'investiga' && ($consulta['nombre'] !== '' || $q !== '')) {
+            $metricas['investiga'] = count($votes) || !empty($consulta['noticias']) ? 'con resultados' :
+                (count($consulta['opciones']) > 1 ? 'requiere elegir nombre' : 'sin resultados');
+        }
+        try {
+            (new Estadisticas(base_path('datos/estadisticas.sqlite')))->contar($metricas);
+        } catch (\PDOException $error) {
+            logger()->warning('No se pudo actualizar el recuento de estadísticas.', ['codigo'=>$error->getCode()]);
+        }
+    }
+    return $respuesta;
 }
 Route::get('/',fn()=>page350('inicio'));
 Route::prefix('{leg}')->where(['leg'=>'xv|xvi'])->group(function(){

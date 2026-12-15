@@ -23,6 +23,14 @@ Un agente Sol 6.2 agrupa hasta 55 pistas priorizadas. Hasta tres verificadores p
 
 Para incorporar una noticia revisada a la hemeroteca editar resources/noticias.json y ejecutar el indexador con --editorial. Revisar la lista de medios permitidos en bin/indexar.php. Los expedientes publicados se mantienen en resources/control.php, con identificador de votación, fecha, documento y noticia. La edición inicial de la crónica está en resources/cronica-inicial.json. Las etiquetas se normalizan mediante un diccionario de equivalencias y coincidencia aproximada. No representan categorías ideológicas.
 
+## Estadísticas por SSH
+
+Desde el directorio privado de Los 350, ejecuta `php bin/stats.php` para ver los últimos 30 días. Usa `--dias=7` para cambiar el periodo o `--json` para exportar todos los recuentos. El informe en texto muestra las últimas diez ediciones y las veinte fichas y votaciones más vistas.
+
+El tráfico se agrega por hora, sección, legislatura, tipo de dispositivo y procedencia general. Se cuentan también las vistas de fichas y votaciones y si las consultas a Investiga devuelven resultados. No se almacenan IP, términos consultados, cabeceras completas, cookies ni identificadores de visitante en la base de estadísticas. Las páginas vistas pueden incluir recargas y automatizaciones. Los recuentos empiezan tras desplegar esta función.
+
+El informe también lee los lotes y las revisiones existentes para mostrar cobertura, candidatos, documentos del BOE y actividad de los agentes. El directorio datos y la base de estadísticas residen fuera de public_html.
+
 ## Diseño propuesto para MariaDB
 
 El [esquema SQL](../esquema.sql) y su [prueba](../prueba.sql) describen una propuesta de evolución. La web actual usa SQLite.
