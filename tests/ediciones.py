@@ -18,7 +18,7 @@ class Ediciones(unittest.TestCase):
             self.assertTrue(prensa.in_window(d,self.batch))
     @patch.object(prensa.sp,'run')
     def test_actualizacion_no_cuenta(self,run):
-        run.return_value.stdout=b'{"datePublished":"2026-12-13T10:00:00+01:00","dateModified":"2026-12-15T10:00:00+01:00"}'
+        run.return_value.stdout=b'{"datePublished":"2026-12-13T10:00:00+01:00","dateModified":"2026-12-15T10:00:00+01:00"}\n200:'
         with self.assertRaises(ValueError):prensa.published('https://elpais.com/a','elpais.com',self.batch)
         with self.assertRaises(ValueError):prensa.published('https://elpais.com.invalid/a','elpais.com',self.batch)
     @patch.object(prensa,'agent')
@@ -31,10 +31,10 @@ class Ediciones(unittest.TestCase):
     @patch.object(prensa,'check')
     @patch.object(prensa,'agent')
     def test_por_medio(self,agent,check,published):
-        self.batch['consultas']=[['medio',[h],'fallo',403,0] for h in ('abc.es','elpais.com')]
+        self.batch['consultas']=[['medio',[h],'fallo',403,0] for h in ('efe.com','elpais.com')]
         refs=[{'url':'https://elpais.com/'+str(i)} for i in range(6)]
         def responder(task,data,schema,**kwargs):
-            if 'site:abc.es' in task:raise TimeoutError()
+            if 'site:efe.com' in task:raise TimeoutError()
             if 'site:elpais.com' in task:return {'modelo':prensa.TERRA,'busquedas':[],'datos':{'hechos':[{'hecho':'Votación','originales':refs+refs}]}}
             return {'datos':{'indices':[0,1,2,3,4,5,0]}}
         agent.side_effect=responder
@@ -42,7 +42,7 @@ class Ediciones(unittest.TestCase):
         for turno in ('mediodia','completa'):
             result=prensa.process(dict(self.batch,turno=turno))
             self.assertEqual(len(result['analisis']),6)
-            self.assertIn(['abc.es','TimeoutError'],result['fallos'])
+            self.assertIn(['efe.com','TimeoutError'],result['fallos'])
             self.assertEqual('contraste' in result,turno=='completa')
     @patch.object(prensa,'agent')
     def test_integridad_privada(self,agent):

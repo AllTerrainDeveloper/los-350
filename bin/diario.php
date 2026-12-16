@@ -88,17 +88,19 @@ foreach($queries as $idx=>[$type,$ids,$query]){
 }
 require_once __DIR__.'/../app/Cronica.php';
 require_once __DIR__.'/../app/Originales.php';
-[$lead,$fail]=App\Originales::elegir($inicio,$desde,$anterior['portada']['original']??'');
+$rss=App\Originales::recoger($desde,$inicio);
+$fail=array_keys(array_filter($rss,fn($r)=>$r['estado']!=='ok'));
+
 require_once __DIR__.'/../app/Boletin.php';
 $boe=App\Boletin::cargar($dir,$mediodia);
-if(!in_array('consultado',array_column($coverage,2),true) && !$lead && !$boe['documentos']){
+if(!in_array('consultado',array_column($coverage,2),true) && !array_filter(array_column($rss,"pistas")) && !$boe['documentos']){
     throw new RuntimeException('Fuentes no disponibles. Se conserva el último parte.');
 }
 if($mediodia){
     $articles=App\Edicion::novedades($anterior['articulos']??[],$articles,$desde,$inicio);
     $boe['documentos']=App\Edicion::cambiosBoe($anterior['boe']['documentos']??[],$boe['documentos']);
 }
-$lote=['turno'=>$turno,'desde'=>date('c',$desde),'corte'=>date('c',$inicio),'finalizado'=>date('c'),'cronica_previa'=>App\Cronica::ultimas()[0]??null,'boe'=>$boe,'portada'=>$lead,'fallos_rss'=>$fail,'antecedentes'=>require __DIR__.'/../resources/control.php','fecha'=>$today,'modelo'=>'gpt-6.2-sol','archivo'=>$leg,'fuente_actualizada'=>$mediodia?null:($code===0),'personas'=>$people,'consultas'=>$coverage,'articulos'=>array_values($articles)];
+$lote=['turno'=>$turno,'desde'=>date('c',$desde),'corte'=>date('c',$inicio),'finalizado'=>date('c'),'cronica_previa'=>App\Cronica::ultimas()[0]??null,'boe'=>$boe,'rss_oficial'=>$rss,'fallos_rss'=>$fail,'antecedentes'=>require __DIR__.'/../resources/control.php','fecha'=>$today,'modelo'=>'gpt-6.2-sol','archivo'=>$leg,'fuente_actualizada'=>$mediodia?null:($code===0),'personas'=>$people,'consultas'=>$coverage,'articulos'=>array_values($articles)];
 require_once 'app/Verificacion.php';
 $lote+=App\Verificacion::contexto(new PDO('sqlite:datos/prensa.sqlite'));
 $json=json_encode($lote,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR);
