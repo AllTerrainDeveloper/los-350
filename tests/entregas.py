@@ -10,7 +10,7 @@ with tempfile.TemporaryDirectory() as work:
     base = Path(work)
     for folder in ('bin', 'app'):
         (base / folder).mkdir()
-    for file in ('bin/indexar.php', 'app/Etiquetas.php', 'app/Cronica.php'):
+    for file in ('bin/indexar.php', 'app/Etiquetas.php', 'app/Cronica.php', 'app/Verificacion.php', 'app/Parte.php'):
         shutil.copy(root / file, base / file)
     day = '2026-12-15'
     dest = base / 'datos' / 'prensa' / day
@@ -29,4 +29,16 @@ with tempfile.TemporaryDirectory() as work:
             assert subprocess.run(command, cwd=dest, capture_output=True).returncode != 0
     with sqlite3.connect(base / 'datos' / 'prensa.sqlite') as db:
         assert db.execute('SELECT count(*),sum(publicada) FROM noticias').fetchone()==(2,0)
-    print('Ambos turnos verificados. Las revisiones quedan privadas.')
+    article.update(version='1',medio='El País',titular='Acuerdo parlamentario',lectura='completa',
+                   resumen_publico='El Congreso debatió la propuesta.',riesgos=[],afirmaciones=[
+                       dict(revision='publicable',afirmacion='Habrá votación mañana.',tipo='predicción',
+                            estado='no comprobada',razon='Pendiente de convocatoria.',
+                            pregunta_pendiente='¿Cuándo se convocará la votación?'),
+                       dict(revision='sensible',afirmacion='ejemplo reservado')])
+    file.write_text(json.dumps(report))
+    subprocess.run(command, cwd=dest, check=True)
+    with sqlite3.connect(base / 'datos' / 'prensa.sqlite') as db:
+        public=db.execute('SELECT articulo FROM noticias WHERE publicada=1').fetchone()[0]
+        assert 'ejemplo reservado' not in public and json.loads(public)['reservadas']==1
+        assert db.execute('SELECT count(*) FROM preguntas').fetchone()==(1,)
+    print('Ambos turnos verificados. Publicación parcial y pregunta guardada.')

@@ -7,6 +7,11 @@
 @if($n=$parte['destacada'])
 <h3><a href="{{$n['original']}}">{{$n['titular']}} ↗</a></h3>
 <p>{{$n['contexto']}}</p>
+@if(isset($n['afirmaciones'])||isset($n['editorial']))
+@include('enlace',['item'=>$n])
+@else
+<p class="notice">Verificación pendiente · Se procesa durante el rastreo.</p>
+@endif
 <a href="{{$n['original']}}">{{$n['medio']}} · {{fecha($n['fecha'])}} ↗</a>
 <div class="tags">@foreach($n['etiquetas'] as $tag)<a href="{{$base}}/actualidad?q={{urlencode($tag)}}">#{{$tag}}</a>@endforeach</div>
 @else

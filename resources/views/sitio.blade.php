@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{ $p['nombreCompleto'] ?? $v['titulo'] ?? 'Los 350' }} · Control ciudadano del Congreso</title>
-<link rel="icon" href="/mark.svg?v=4"><link rel="stylesheet" href="/estilo.css?v=8"><script defer src="/sitio.js?v=6"></script></head>
+<link rel="icon" href="/mark.svg?v=4"><link rel="stylesheet" href="/estilo.css?v=9"><script defer src="/sitio.js?v=6"></script></head>
 <body>
 <header><div class="wrap bar">
 <a class="logo" href="/"><img src="/mark.svg?v=4" alt="">LOS 350</a>
@@ -49,6 +49,8 @@
 <a class="row" href="{{$base}}/diputado/{{$person['id']}}"><strong>{{$person['nombre']}}</strong><span>{{$person['grupo']}}</span><span>{{$person['provincia']}}</span><b>↗</b></a>
 @endforeach</div>
 @if($section==='inicio')<a class="btn" href="{{$base}}/diputados">Ver las 350 fichas →</a>@endif
+@elseif($section==='verificacion')
+@include('verificacion',['f'=>$consulta])
 @elseif($section==='actualidad')
 <h2>ACTUALIDAD</h2>
 <p>Prensa y documentos originales · Transición entre la XV y la XVI legislatura</p>
@@ -60,6 +62,7 @@
 <small>{{fecha($news['fecha'])}} · {{$news['medio']}} @if($q) · {{count($news['matches'])}} coincidencias @endif</small>
 <h3><a href="{{$news['original']}}">{{$news['titular']}} ↗</a></h3>
 <p>{{$news['contexto']}}</p>
+@include('enlace',['item'=>$news])
 <a href="{{$news['original']}}">Leer original en {{$news['medio']}} ↗</a>
 @if(isset($news['documento'])) · <a href="{{$news['documento']}}">Contrastar con el BOE ↗</a>@endif
 <div class="tags">@foreach($news['etiquetas'] as $tag)<a href="?q={{urlencode($tag)}}">#{{$tag}}</a>@endforeach</div>
@@ -89,6 +92,7 @@
 @foreach(App\Etiquetas::buscar('') as $news)
 @if(in_array($leg.'-'.$id,$news['personas']??[],true))
 <h3>Prensa · Fuera del mandato archivado</h3><a href="{{$news['original']}}">{{fecha($news['fecha'])}} · {{$news['medio']}} · {{$news['titular']}} ↗</a>
+@include('enlace',['item'=>$news])
 @endif
 @endforeach
 <details><summary>Trayectoria y cargos</summary>@foreach(array_merge($p['perfil']['trayectoria']??[],$p['cargos']??[]) as $item)<p>{{$item}}</p>@endforeach</details>
@@ -117,7 +121,7 @@
 <h3>Cómo relacionamos los datos</h3>
 <p>El código parlamentario se cruza con la sesión y la votación dentro de cada legislatura. «No vota» no acredita ausencia. Los bienes pueden ser compartidos y las cifras declaradas no equivalen a patrimonio neto.</p>
 <p>La <a href="https://www.boe.es/buscar/doc.php?id=BOE-A-2026-20742">sesión constitutiva de la XVI</a> está convocada para el 23 de diciembre de 2026 a las 10:00. El archivo XV conserva sus fichas. Las nuevas se incorporarán cuando dispongamos de datos compatibles.</p>
-<p>La sección de actualidad es una selección editorial. Los titulares se resumen con palabras propias. Un enlace abre la noticia del medio. Las coincidencias automáticas y los análisis de IA permanecen en revisión privada. Buscar un nombre no demuestra su participación.</p>
+<p>La sección de actualidad es una selección editorial. Los titulares se resumen con palabras propias. Un enlace abre la noticia del medio. Las fichas se preparan en los turnos de rastreo. La IA separa hechos, opiniones y predicciones. Las afirmaciones sensibles quedan en revisión. Una posible relación es una hipótesis. Las consultas solo leen datos guardados. Buscar un nombre no demuestra su participación.</p>
 <p>Proyecto ciudadano independiente. Sin publicidad ni rastreadores de terceros. Contamos visitas y resultados de búsqueda de forma agregada, sin guardar los términos consultados. Las consultas se resuelven con los registros publicados en el archivo.</p></div>
 @endif
 @if(in_array($section,['diputado','votaciones']))
@@ -135,7 +139,7 @@
 <h2>¿No estás de acuerdo?</h2>
 <p>Si un dato te parece incorrecto, crees que falta contexto o quieres proponer un cambio, abre una issue. Incluye la página, qué cambiarías y la fuente que lo respalda, si la tienes.</p>
 <a class="btn" href="https://github.com/AllTerrainDeveloper/los-350/issues/new">Abrir una issue en GitHub ↗</a>
-<p class="notice">Durante las pruebas, el repositorio requiere acceso.</p>
+
 </div>
 <div class="wrap bar"><a class="logo" href="/"><img src="/mark.svg?v=4" alt="">LOS 350</a><a href="{{$base}}/metodo">Fuentes y metodología ↗</a></div>
 </footer>

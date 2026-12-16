@@ -43,6 +43,15 @@ class Parte {
             'boe_nuevos'=>count($extra['boe']['documentos']??[]),
             'boe_estado'=>array_column($extra['boe']['sumarios']??[],'http')[0]??null,
             'enlaces'=>count($base['articulos']??[])+count($extra['articulos']??[]),'controles'=>$items,'destacada'=>$ranking[0]['article']??$lot['portada']??$base['portada']??null];
+        foreach($news as $item){
+            if($item['original']===($report['destacada']['original']??null)){
+                $report['destacada']=$item;
+                break;
+            }
+        }
+        $dbPrensa=Lectura::abrir(dirname(__DIR__).'/datos/prensa.sqlite');
+        $ultimoCorte=$dbPrensa->query("SELECT MAX(json_extract(articulo,'$.corte')) FROM noticias WHERE publicada=1")->fetchColumn();
+        if($ultimoCorte===$lot['fecha'])$report['verificado']=filemtime(dirname(__DIR__).'/datos/prensa.sqlite');
         $json=json_encode($report,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);
         if(file_put_contents("$dir/parte.tmp",$json)!==strlen($json) || !rename("$dir/parte.tmp","$dir/parte.json"))
             throw new \RuntimeException('No se pudo publicar el parte');
@@ -56,6 +65,7 @@ class Parte {
         $hora=isset($parte['actualizado']) ? strtotime($parte['actualizado']) : filemtime($file);
         $cronicas=glob(dirname(__DIR__).'/datos/prensa/????-??-??/cronica.json');
         if($cronicas)$hora=max($hora,filemtime(end($cronicas)));
+        if(isset($parte['verificado']))$hora=max($hora,$parte['verificado']);
         $parte['hora']=(new \DateTimeImmutable('@'.$hora))->setTimezone(new \DateTimeZone('Europe/Madrid'));
         return $parte;
     }

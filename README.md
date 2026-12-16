@@ -53,11 +53,17 @@ Quiero que puedas distinguir lo que está documentado, lo que alguien ha declara
 
 Ambas horas son de Madrid. La web muestra cuándo terminó la última actualización. La IA puede equivocarse y la crónica puede publicarse automáticamente tras pasar los controles editoriales. Si detectas un error, quiero que puedas señalarlo.
 
+## Cómo leer una verificación
+
+Cada noticia publicada enlaza al original y a una ficha guardada. Puedes consultar qué pruebas respaldan o contradicen cada afirmación, distinguir opiniones y previsiones, revisar el BOE y comprobar las cifras en su fuente. Una afirmación sin comprobar sigue abierta. Si aparece documentación nueva, la ficha conserva la pregunta y enlaza las novedades. Las posibles relaciones son hipótesis con una explicación de lo que falta por confirmar.
+
+La [plantilla de análisis](docs/verificaciones.md) explica qué recibe cada agente y cómo se decide qué publicar. Ninguna visita, búsqueda o propuesta en GitHub invoca a los agentes de prensa.
+
 ## Si no estás de acuerdo
 
 **La vigilancia también se aplica a Los 350.** Si crees que he interpretado mal una votación, que falta una fuente o que estoy midiendo a dos partidos con distinto rasero, quiero saberlo.
 
-Cuando termine el desarrollo, publicaré Los 350 como proyecto de **código abierto** para que cualquiera pueda examinar cómo funciona y proponer cambios. Mientras tanto, el repositorio sigue siendo privado y estos enlaces están disponibles para quienes tengan acceso.
+El repositorio es público. Cualquier persona puede examinar el código y proponer mejoras.
 
 - [Señala un error o propón una mejora](https://github.com/AllTerrainDeveloper/los-350/issues/new). Incluye el enlace a la página, qué cambiarías y, si se trata de un dato, la fuente que lo respalda.
 - [Propón un cambio en el código](https://github.com/AllTerrainDeveloper/los-350/compare). La [guía técnica](docs/guia-tecnica.md) explica cómo ejecutar el proyecto y probar tus cambios.

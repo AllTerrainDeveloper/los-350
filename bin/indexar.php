@@ -12,7 +12,7 @@ if(!$trusted){
         || !in_array(basename($file),['revision.tmp','revision-12.tmp'],true)
         || ($data['fecha']??null)!==$day || ($data['turno']??null)!==($noon?'mediodia':'completa')
         || ($data['estado']??null)!=='revision' || !is_array($data['analisis']??null)
-        || !array_is_list($data['analisis']) || count($data['analisis'])>($noon?1:3))
+        || !array_is_list($data['analisis']) || count($data['analisis'])>($noon?4:12))
         throw new RuntimeException('Revisión no válida');
     $batch=json_decode(file_get_contents($folder.($noon?'/lote-12.json':'/lote.json')),true,512,JSON_THROW_ON_ERROR);
     if(($batch['fecha']??null)!==$day || ($batch['turno']??null)!==$data['turno']
@@ -28,22 +28,40 @@ if(!$trusted){
     }
 }
 require_once __DIR__.'/../app/Etiquetas.php';
+require_once __DIR__.'/../app/Verificacion.php';
 $db=new PDO('sqlite:'.__DIR__.'/../datos/prensa.sqlite');
 $db->exec('CREATE TABLE IF NOT EXISTS noticias(id TEXT PRIMARY KEY,url TEXT UNIQUE,fecha TEXT,articulo TEXT,publicada INTEGER);
 CREATE TABLE IF NOT EXISTS etiquetas(id TEXT,clave TEXT,etiqueta TEXT,PRIMARY KEY(id,clave));
 CREATE INDEX IF NOT EXISTS concepto ON etiquetas(clave);');
+App\Verificacion::instalar($db);
 $db->beginTransaction();
+if(!$trusted && !empty($data['rastreo']['datos'])){
+    foreach($batch['pendientes']??[] as $pending)
+        $db->prepare('UPDATE preguntas SET consultada=? WHERE id=?')->execute([$day.$data['turno'],$pending['id']]);
+}
 foreach($data['analisis'] as $item){
     $a=$item['datos'];
     $url=$a['original'];
     $host=strtolower(parse_url($url,PHP_URL_HOST)??'');
     if(!filter_var($url,FILTER_VALIDATE_URL)||parse_url($url,PHP_URL_SCHEME)!=='https'||strlen(parse_url($url,PHP_URL_PATH)??'')<3||preg_match('/google\.|bing\.|yahoo\.|bit\.ly|t\.co$/',$host))continue;
-    if($trusted && !in_array($host,['www.eldiario.es','elpais.com','www.europapress.es'],true))throw new Exception('Revisar el medio');
+    if($trusted && !in_array($host,['www.eldiario.es','elpais.com','www.europapress.es','www.lamoncloa.gob.es','www.rtve.es'],true))throw new Exception('Revisar el medio');
     $id=hash('sha256',$url);
-    $stmt=$db->prepare('SELECT publicada FROM noticias WHERE id=?');
+    $stmt=$db->prepare('SELECT articulo FROM noticias WHERE id=? AND publicada=1');
     $stmt->execute([$id]);
-    if(!$trusted && $stmt->fetchColumn())continue;
-    $db->prepare('INSERT OR REPLACE INTO noticias VALUES(?,?,?,?,?)')->execute([$id,$url,$a['fecha'],json_encode($a,JSON_UNESCAPED_UNICODE),(int)$trusted]);
+    $old=$stmt->fetchColumn();
+    $publish=$trusted;
+    if(!$trusted){
+        $db->prepare('INSERT OR IGNORE INTO revisiones VALUES(?,?,?)')->execute([$id,$day.'-'.$data['turno'],json_encode($a,JSON_THROW_ON_ERROR)]);
+        $public=App\Verificacion::publicar($a,$day);
+        if($old && (!$public || !empty(json_decode($old,true)['afirmaciones'])))continue;
+        if($public){
+            $a=$public;
+            $publish=true;
+            if($old)$a['personas']=json_decode($old,true)['personas']??[];
+        }
+    }elseif($old && isset(json_decode($old,true)['corte']))continue;
+    $db->prepare('INSERT OR REPLACE INTO noticias VALUES(?,?,?,?,?)')->execute([$id,$url,$a['fecha'],json_encode($a,JSON_UNESCAPED_UNICODE),(int)$publish]);
+    if($publish)App\Verificacion::registrar($db,$id,$a,$a['corte']??$a['fecha']);
     $db->prepare('DELETE FROM etiquetas WHERE id=?')->execute([$id]);
     foreach($a['etiquetas']??[] as $tag){
         $key=App\Etiquetas::clave($tag);
@@ -51,10 +69,10 @@ foreach($data['analisis'] as $item){
     }
 }
 $db->commit();
-if($trusted){
+if($trusted || is_file(dirname($file).'/lote.json')){
     require_once __DIR__.'/../app/Parte.php';
     $files=glob(__DIR__.'/../datos/prensa/????-??-??/lote.json');
-    if($files) App\Parte::generar(dirname(end($files)));
+    if($files && is_file(__DIR__.'/../datos/XV.sqlite')) App\Parte::generar(dirname(end($files)));
 }
 if(!$trusted && ($data['turno']??'completa')==='completa' && isset($data['contraste'])){
     require_once __DIR__.'/../app/Cronica.php';

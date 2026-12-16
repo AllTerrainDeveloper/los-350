@@ -29,12 +29,12 @@ class Ediciones(unittest.TestCase):
     def test_limites_y_cronica(self,agent,check):
         agent.return_value=self.lead
         self.batch['articulos']=[self.pista]
-        for turno,limite in [('mediodia',1),('completa',3)]:
+        for turno,limite in [('mediodia',4),('completa',5)]:
             check.reset_mock()
             agent.reset_mock()
             result=prensa.process(dict(self.batch,turno=turno))
             self.assertEqual(check.call_count,limite)
             self.assertEqual('contraste' in result,turno=='completa')
-            self.assertEqual(agent.call_count+check.call_count,2 if turno=='mediodia' else 5)
+            self.assertEqual(agent.call_count+check.call_count,5 if turno=='mediodia' else 7)
 
 if __name__=='__main__':unittest.main()

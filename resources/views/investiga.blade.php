@@ -34,7 +34,9 @@
 <article class="article news"><small>{{fecha($n['fecha'])}} · {{$n['medio']}}</small>
 <h3><a href="{{$n['original']}}">{{$n['titular']}} ↗</a></h3>
 <p>{{$n['contexto']}}</p>
-<a href="{{$n['original']}}">Abrir noticia original ↗</a></article>
+<a href="{{$n['original']}}">Abrir noticia original ↗</a>
+@include('enlace',['item'=>$n])
+</article>
 @empty
 <p>{{$persona?'No hay noticias revisadas que vinculen a esta persona con la consulta.':'No hay noticias revisadas que coincidan con el tema.'}}</p>
 @endforelse
