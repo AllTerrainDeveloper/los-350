@@ -10,20 +10,23 @@ with tempfile.TemporaryDirectory() as work:
     base = Path(work)
     for folder in ('bin', 'app'):
         (base / folder).mkdir()
-    for file in ('bin/indexar.php', 'app/Etiquetas.php', 'app/Cronica.php', 'app/Verificacion.php', 'app/Parte.php'):
+    for file in ('bin/indexar.php', 'app/Etiquetas.php', 'app/Cronica.php', 'app/Verificacion.php', 'app/Parte.php','app/Edicion.php'):
         shutil.copy(root / file, base / file)
     day = '2026-12-15'
     dest = base / 'datos' / 'prensa' / day
     dest.mkdir(parents=True)
     for shift, suffix in [('completa', ''), ('mediodia', '-12')]:
-        batch = dict(fecha=day, archivo='XV', turno=shift)
+        batch = dict(fecha=day,desde=day+'T03:00:00+01:00',corte=day+'T12:00:00+01:00', archivo='XV', turno=shift)
         (dest / f'lote{suffix}.json').write_text(json.dumps(batch))
         file = dest / f'revision{suffix}.tmp'
-        article = dict(original='https://elpais.com/espana/' + shift, fecha=day, etiquetas=['Congreso'])
+        article = dict(original='https://elpais.com/espana/' + shift, fecha=day, publicacion=day+'T08:00:00+01:00', etiquetas=['Congreso'])
         report = dict(batch, estado='revision', analisis=[dict(datos=article)])
         file.write_text(json.dumps(report))
         command = ['php', str(base / 'bin/indexar.php'), file.name]
         subprocess.run(command, cwd=dest, check=True)
+        for stamp in [None,'2026-12-13T09:00:00+01:00',day+'T03:00:00+01:00',day+'T12:00:01+01:00',day]:
+            file.write_text(json.dumps({**report,'analisis':[dict(datos={**article,'publicacion':stamp})]}))
+            assert subprocess.run(command,cwd=dest,capture_output=True).returncode!=0
         for key, value in [('turno', 'otro'), ('fecha', '2026-12-14'), ('archivo', 'XVI')]:
             file.write_text(json.dumps({**report, key:value}))
             assert subprocess.run(command, cwd=dest, capture_output=True).returncode != 0

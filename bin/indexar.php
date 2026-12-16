@@ -5,6 +5,7 @@ $trusted=($argv[1]??'')==='--editorial';
 $file=$trusted?__DIR__.'/../resources/noticias.json':$argv[1];
 $data=json_decode(file_get_contents($file),true,512,JSON_THROW_ON_ERROR);
 if(!$trusted){
+    require_once __DIR__.'/../app/Edicion.php';
     $noon=basename($file)==='revision-12.tmp';
     $folder=realpath(dirname($file));
     $day=basename($folder);
@@ -12,7 +13,7 @@ if(!$trusted){
         || !in_array(basename($file),['revision.tmp','revision-12.tmp'],true)
         || ($data['fecha']??null)!==$day || ($data['turno']??null)!==($noon?'mediodia':'completa')
         || ($data['estado']??null)!=='revision' || !is_array($data['analisis']??null)
-        || !array_is_list($data['analisis']) || count($data['analisis'])>($noon?4:12))
+        || !array_is_list($data['analisis']) || count($data['analisis'])>128)
         throw new RuntimeException('Revisión no válida');
     $batch=json_decode(file_get_contents($folder.($noon?'/lote-12.json':'/lote.json')),true,512,JSON_THROW_ON_ERROR);
     if(($batch['fecha']??null)!==$day || ($batch['turno']??null)!==$data['turno']
@@ -20,6 +21,7 @@ if(!$trusted){
         throw new RuntimeException('El lote no corresponde a esta revisión');
     foreach($data['analisis'] as $entry){
         $a=$entry['datos']??[];
+        if(!App\Edicion::enVentana($a,$batch))throw new RuntimeException('Fuera del intervalo de publicación');
         if(!is_string($a['original']??null) || strlen($a['original'])>2048
             || !is_string($a['fecha']??null) || !is_array($a['etiquetas']??null)
             || count($a['etiquetas'])>64)throw new RuntimeException('Artículo no válido');

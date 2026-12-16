@@ -121,3 +121,59 @@ h1{font-size:18.3vw;margin:22px 0 8px;line-height:1.035}
 .dossier td,.dossier th{border-top:1px solid;padding:12px 6px}
 .dossier td:nth-child(2){width:34%;font-family:Plex,monospace}
 .dossier svg{display:block;margin-bottom:6px}
+/* Grupos parlamentarios */
+@media(max-width:1080px){nav{gap:12px}nav a{font-size:14px}}
+@media(max-width:840px){.bar{height:auto;flex-wrap:wrap;padding:14px 0;gap:14px}nav{order:3;justify-content:space-between;width:100%;border-top:1px solid;padding-top:12px;gap:3px;flex-wrap:wrap}nav a{font-size:clamp(11px,3vw,14px)}}
+.integridad{--marca:#f6cb46;margin-top:24px}
+.g-hero,.g-caso{display:grid;grid-template-columns:1.15fr 1fr;gap:6%;align-items:center}
+.g-hero{padding-block:26px 36px}
+.integridad h1{font-size:clamp(64px,10vw,148px);white-space:normal;overflow-wrap:anywhere;line-height:1.12;margin:14px 0}
+.g-hero p{font:clamp(19px,1.8vw,27px)/1.35 Georgia,serif;max-width:33em;margin:10px 0 24px}
+.g-hero figure{margin:0;text-align:center}
+.g-hero svg{display:block;width:100%;fill:var(--ink)}
+.g-hero svg text{font:54px Anton}
+.g-hero svg .g-unidad,.g-hero figcaption{font:13px Plex}
+.g-hero svg .alterno{fill:#827d6a}.g-hero svg .atenuado{fill:#ccc8b7}
+.g-hero svg .foco,.g-hero svg a:is(:hover,:focus){fill:var(--marca);stroke:var(--ink);stroke-width:1.4px}
+.g-hero figcaption{padding-top:10px}
+.g-aviso{border-left:6px solid var(--marca);padding:10px 16px;background:#eae6d8;font-size:15px}
+.integridad h2{font-size:clamp(36px,4vw,70px);margin:14px 0 24px}
+.g-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.g-card{display:grid;grid-template-columns:1fr auto;align-items:center;padding:16px 21px;gap:11px 6px;border:1.5px solid;text-decoration:none}
+.g-card span,.g-card b{font:clamp(28px,2.7vw,46px)/1.25 Anton}
+.g-card b,.g-card small:last-child{text-align:right}
+.g-card svg{grid-column:1/-1;width:100%}
+.g-card:is(:hover,:focus),.g-switch a:hover{background:var(--marca);color:var(--ink)}
+.g-switch,.g-clave{display:flex;flex-wrap:wrap;gap:8px;margin:26px 0}
+.g-switch a{font:bold 15px Arial;padding:9px 14px;border:1px solid;text-decoration:none}
+.g-switch [aria-current]{background:var(--ink);color:var(--paper)}
+.integridad>section{border-top:4px solid;padding:26px 0;margin-top:50px}
+.integridad section>p,.g-voto p{max-width:75ch}
+.g-caso{grid-template-columns:1fr 2.3fr;align-items:start;border-top:1.5px solid;padding:30px 0;margin-top:26px}
+.g-caso>div:first-child a{display:block;font:36px Anton;text-decoration:none}
+.g-caso small{display:inline-block;background:var(--marca);padding:4px 8px;margin-top:12px;color:var(--ink)}
+.g-caso h3{margin:0 0 12px;font:700 clamp(24px,2.3vw,37px)/1.12 Georgia,serif}
+.g-hito{display:flex;gap:18px;border-top:1px dotted;padding:11px 0;font-size:15px;text-decoration:none}
+.g-hito time,.g-tabla,.g-clave{font:14px/1.5 Plex,monospace}
+.g-hito span{text-decoration:underline}
+.g-tabla{display:grid;grid-template-columns:1fr repeat(3,1.15fr);text-align:right;padding:13px;gap:6px;border-bottom:1px solid #b4b1a6;font-size:clamp(14px,1.25vw,19px)}
+.g-tabla>:first-child{text-align:left;font-weight:bold}
+.g-tabla:not(.g-cab):hover{background:#e8e4d7}
+.g-cab{background:var(--ink);color:var(--paper);font-size:14px;margin-top:22px}
+.g-recuento{grid-template-columns:1.5fr repeat(4,1fr);padding:7px 12px;color:#68675e}
+.g-recuento a,.g-num{font-weight:bold;color:var(--ink)}
+.g-recuento.g-cab{color:var(--paper)}
+.g-voto{padding:18px 0;border-top:1px solid;border-bottom:0}
+.g-voto summary{font-size:16px;cursor:pointer;line-height:1.6}
+.g-acta{display:inline-block;margin:18px 0}
+@media(max-width:740px){
+.g-hero,.g-caso{grid-template-columns:1fr;gap:20px}
+.g-hero figure{width:min(95%,390px);margin:auto}
+.g-grid{grid-template-columns:1fr 1fr}.g-card{padding:11px}.g-card small{font-size:10px;letter-spacing:0}.g-card span,.g-card b{font-size:24px}
+.g-tabla:not(.g-recuento){display:block;padding:14px 0}.g-tabla.g-cab:not(.g-recuento){display:none}
+.g-tabla [data-col]{display:flex;justify-content:space-between;gap:6px;margin-top:6px;font-size:13px}
+.g-tabla [data-col]:before{content:attr(data-col);font:13px Arial}
+.g-recuento{font-size:12px;padding:8px 4px;gap:2px;grid-template-columns:1.55fr .85fr .85fr 1fr 1.15fr}
+.g-hito{gap:10px}.integridad>section{margin-top:30px}.g-voto summary{font-size:14px}
+}
+@media(max-width:360px){.g-grid{grid-template-columns:1fr}}

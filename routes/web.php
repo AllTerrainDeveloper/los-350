@@ -34,6 +34,12 @@ function page350($section,$id=null){
     $filtered=array_filter($people,fn($p)=>(!$grupo||$grupo===$p['grupo'])&&(!$provincia||$provincia===$p['provincia'])&&$match(implode(' ',$p)));
     $votes=$members=[]; $p=$v=null;
     $consulta = [];
+    if ($section==='grupos'){
+        $consulta=App\Grupos::archivo($leg,$people,rows("SELECT id,fecha,titulo,
+            json_extract(datos,'$.porGrupo') desglose,json_extract(datos,'$.resultado') resultado
+            FROM votos WHERE json_extract(datos,'$.tipo') LIKE '%creación de Comisiones de Investigación%'
+            ORDER BY fecha DESC,id DESC"),$id);
+    }
     if ($section==='verificacion') $consulta=App\Verificacion::ficha($id);
     if ($section === 'investiga') {
         $nombre = trim(mb_substr(request()->string('nombre')->toString(),0,120));
@@ -95,6 +101,7 @@ function page350($section,$id=null){
 Route::get('/',fn()=>page350('inicio'));
 Route::prefix('{leg}')->where(['leg'=>'xv|xvi'])->group(function(){
 Route::get('/',fn()=>page350('inicio'));
+Route::get('/grupos/{id?}',fn($leg,$id=null)=>page350('grupos',$id))->where('id','[a-z0-9-]+');
 foreach(['diputados','votaciones','actualidad','metodo','investiga'] as $s) Route::get('/'.$s,fn()=>page350($s));
 Route::get('/pregunta',function($leg){
     $persona=request()->integer('persona');

@@ -29,10 +29,10 @@ class Parte {
         }
         unset($row);
         $news=Etiquetas::buscar('');
+        require_once __DIR__.'/Edicion.php';
         $ranking=[];
         foreach($news as $n){
-            $days=(strtotime($lot['fecha'])-strtotime($n['fecha']))/86400;
-            if($days<0||$days>=1)continue;
+            if(!Edicion::enVentana($n,$lot))continue;
             $score=(isset($n['documento'])?3:0)+min(2,count($n['personas']??[]))+($n['impacto']??0);
             $ranking[]=['score'=>$score,'article'=>$n];
         }
@@ -42,7 +42,7 @@ class Parte {
             'novedades'=>$extra?count($extra['articulos']):null,
             'boe_nuevos'=>count($extra['boe']['documentos']??[]),
             'boe_estado'=>array_column($extra['boe']['sumarios']??[],'http')[0]??null,
-            'enlaces'=>count($base['articulos']??[])+count($extra['articulos']??[]),'controles'=>$items,'destacada'=>$ranking[0]['article']??$lot['portada']??$base['portada']??null];
+            'enlaces'=>count($base['articulos']??[])+count($extra['articulos']??[]),'controles'=>$items,'destacada'=>$ranking[0]['article']??null];
         foreach($news as $item){
             if($item['original']===($report['destacada']['original']??null)){
                 $report['destacada']=$item;

@@ -21,7 +21,7 @@ class Etiquetas {
         $db=Lectura::abrir($path);
         $terms=array_unique(array_filter(array_map([self::class,'clave'],preg_split('/[,#;]+/u',$query))));
         $items=[];
-        foreach($db->query('SELECT n.id,n.articulo,e.clave FROM noticias n JOIN etiquetas e ON n.id=e.id WHERE publicada=1 ORDER BY fecha DESC') as $row){
+        foreach($db->query('SELECT n.id,n.articulo,e.clave FROM noticias n JOIN etiquetas e ON n.id=e.id WHERE publicada=1 ORDER BY fecha DESC, json_extract(n.articulo,\'$.publicacion\') DESC') as $row){
             $id=$row['id'];
             $items[$id]??=json_decode($row['articulo'],true)+['matches'=>[]];
             foreach($terms as $term){
