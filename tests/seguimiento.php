@@ -38,3 +38,27 @@ foreach(['b'=>'https://www.rtve.es/noticias/fecha','c'=>'https://www.congreso.es
 comprobar($db->query('SELECT estado FROM preguntas')->fetchColumn()==='refutada','Historial');
 comprobar($db->query('SELECT count(*) FROM nexos')->fetchColumn()===4,'Nexos');
 echo "Seguimiento verificado\n";
+
+$boe='https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-123';
+$noticia['original']=$boe;
+$noticia['boe']=['estado'=>'respalda','documentos'=>[['url'=>$boe,'identificador'=>'BOE-A-2026-123',
+    'fecha_publicacion'=>$fecha,'contraste'=>'La norma recoge el acuerdo.']]];
+$claim['seguimiento'][0]['fuente']=$boe;
+$noticia['afirmaciones']=[$claim];
+$n=Verificacion::publicar($noticia,$fecha);
+comprobar($n['afirmaciones'][0]['seguimiento'][0]['tipo']==='refutada','Prueba directa del BOE');
+Verificacion::registrar($db,'d',$n,$fecha);
+comprobar(count(Verificacion::contexto($db)['pendientes'])===0,'Una relación no reabre');
+$noticia['boe']['documentos'][0]['fecha_publicacion']='2025-01-01';
+$n=Verificacion::publicar($noticia,$fecha);
+comprobar(!$n['afirmaciones'][0]['seguimiento'],'No admitir BOE de otra fecha como prueba propia');
+$claim['pregunta_pendiente']='';
+$claim['fuentes_en_contra']=[];
+$noticia['afirmaciones']=[$claim];
+$n=Verificacion::publicar($noticia,$fecha);
+comprobar(!isset($n['afirmaciones'][0]['pregunta']),'No inventar preguntas genéricas');
+$claim['estado']='respaldada';
+$claim['fuentes_a_favor']=[['url'=>'https://www.consilium.europa.eu/es/press/prueba','respaldo'=>'Acuerdo publicado.']];
+$noticia['afirmaciones']=[$claim];
+$n=Verificacion::publicar($noticia,$fecha);
+comprobar($n['afirmaciones'][0]['estado']==='respaldada','Documento del Consejo de la UE');

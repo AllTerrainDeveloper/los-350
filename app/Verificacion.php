@@ -28,13 +28,14 @@ final class Verificacion
         return ['pendientes'=>$preguntas,'archivo_noticias'=>$archivo];
     }
 
-    private static function url($url): bool
+    private static function url($url, bool $prueba=false): bool
     {
         if(!is_string($url)||strlen($url)>2048||!filter_var($url,FILTER_VALIDATE_URL)
             ||!str_starts_with($url,'https://')||str_contains($url,'\\')
             ||parse_url($url,PHP_URL_USER)!==null||parse_url($url,PHP_URL_PORT)!==null
             ||strlen(parse_url($url,PHP_URL_PATH)??'')<3)return false;
         $domain=preg_replace('/^www\./','',strtolower(parse_url($url,PHP_URL_HOST)));
+        if($prueba && in_array($domain,['consilium.europa.eu','mapa.gob.es','intef.es','educacionfpydeportes.gob.es','cadenaser.com'],true))return true;
         return in_array($domain,explode(' ','elpais.com eldiario.es publico.es infolibre.es elperiodico.com elmundo.es abc.es larazon.es elespanol.com okdiario.com theobjective.com elsaltodiario.com efe.com europapress.es elconfidencial.com civio.es maldita.es lavozdegalicia.es lavanguardia.com elcorreo.com rtve.es boe.es congreso.es senado.es lamoncloa.gob.es ine.es juntaelectoralcentral.es poderjudicial.es tribunalconstitucional.es hacienda.gob.es seguridadsocial.gob.es inclusion.gob.es economia.gob.es interior.gob.es bancodeespana.es bde.es europarl.europa.eu eur-lex.europa.eu'),true);
     }
 
@@ -50,7 +51,7 @@ final class Verificacion
             ||!self::seguro($a['resumen_publico']??null)||!self::seguro($a['medio']??null)
             ||!preg_match('/^\d{4}-\d{2}-\d{2}$/D',$a['fecha'])||$a['fecha']>$fecha
             ||date('Y-m-d',strtotime($a['fecha']))!==$a['fecha'])return null;
-        $out=array_intersect_key($a,array_flip(['original','fecha','titular','medio']));
+        $out=array_intersect_key($a,array_flip(['original','fecha','titular','medio','publicacion']));
         $out['contexto']=$a['resumen_publico'];
         $out['etiquetas']=array_values(array_filter($a['etiquetas'],self::seguro(...)))?:['Política nacional'];
         $out['corte']=$fecha;
@@ -58,6 +59,15 @@ final class Verificacion
         $out['afirmaciones']=$out['datos_visuales']=$out['relaciones']=[];
         $out['reservadas']=0;
         $fuentes=[$a['original']];
+        // El propio BOE acredita la norma publicada, sin contar como una segunda fuente.
+        $norma=false;
+        if($out['lectura']==='completa' && empty($a['riesgos']) && ($a['boe']['estado']??'')==='respalda'
+            && preg_match('~^https://(?:www\.)?boe\.es/(?:diario_boe/txt|buscar/doc)\.php\?id=(BOE-A-\d{4}-\d+)$~D',$a['original'],$m)){
+            foreach($a['boe']['documentos']??[] as $doc){
+                if(($doc['identificador']??'')===$m[1] && $doc['url']===$a['original']
+                    && ($doc['fecha_publicacion']??'')===$a['fecha'] && self::seguro($doc['contraste']??null))$norma=true;
+            }
+        }
         foreach($a['afirmaciones']??[] as $c){
             if($out['lectura']!=='completa'||($c['revision']??'')!=='publicable'||!self::seguro($c['afirmacion']??null)
                 ||!self::seguro($c['razon']??null)||!in_array($c['tipo']??'',['hecho','opinión','declaración','predicción'],true)){
@@ -69,7 +79,7 @@ final class Verificacion
             foreach(['fuentes_a_favor','fuentes_en_contra'] as $campo){
                 $fila[$campo]=[];
                 foreach($c[$campo]??[] as $ref){
-                    if(!self::url($ref['url']??null)||$ref['url']===$a['original']||!self::seguro($ref['respaldo']??null))continue;
+                    if(!self::url($ref['url']??null,true)||$ref['url']===$a['original']||!self::seguro($ref['respaldo']??null))continue;
                     $urls[]=$fuentes[]=$ref['url'];
                     $fila[$campo][]=['url'=>$ref['url'],'respaldo'=>$ref['respaldo'],'fecha'=>preg_match('/^\d{4}-\d{2}-\d{2}$/D',$ref['fecha']??'')?$ref['fecha']:''];
                 }
@@ -81,12 +91,13 @@ final class Verificacion
                 ||($estado==='parcial'&&!$urls))$estado='no comprobada';
             if($estado!=='no verificable'&&$fila['fuentes_a_favor']&&$fila['fuentes_en_contra'])$estado='parcial';
             $fila['estado']=$estado;
-            if(in_array($estado,['parcial','no comprobada'],true)){
-                $fila['pregunta']=self::seguro($c['pregunta_pendiente']??null)?$c['pregunta_pendiente']:'¿Qué documento permite comprobar esta afirmación? «'.$c['afirmacion'].'»';
+            if(in_array($estado,['parcial','no comprobada'],true) && self::seguro($c['pregunta_pendiente']??null)){
+                $fila['pregunta']=$c['pregunta_pendiente'];
             }
             $fila['seguimiento']=[];
             foreach($c['seguimiento']??[] as $link){
-                if(!in_array($link['fuente']??null,$urls,true)||!self::seguro($link['explicacion']??null))continue;
+                $originalOficial=$norma && ($link['fuente']??null)===$a['original'] && $c['tipo']==='hecho';
+                if((!$originalOficial&&!in_array($link['fuente']??null,$urls,true))||!self::seguro($link['explicacion']??null))continue;
                 $tipo=$link['resultado']??'avance';
                 $dominio=preg_replace('/^www\./','',parse_url($link['fuente'],PHP_URL_HOST));
                 $oficial=in_array($dominio,['boe.es','congreso.es','senado.es','ine.es','juntaelectoralcentral.es','tribunalconstitucional.es','poderjudicial.es'],true);

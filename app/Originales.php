@@ -16,7 +16,7 @@ class Originales {
                 $link=explode('?',(string)$item->link)[0];
                 $time=strtotime((string)$item->pubDate);
                 $title=trim(strip_tags((string)$item->title));
-                if(!filter_var($link,FILTER_VALIDATE_URL)||parse_url($link,PHP_URL_USER)!==null||parse_url($link,PHP_URL_PORT)!==null||$link===$excluir||!Cronica::neutral($title)||!$title||$time<($desde??($cut-86400))||$time>$cut||parse_url($link,PHP_URL_HOST)!==$host||!str_starts_with($link,'https://')||strlen(parse_url($link,PHP_URL_PATH)??'')<15)continue;
+                if(!filter_var($link,FILTER_VALIDATE_URL)||parse_url($link,PHP_URL_USER)!==null||parse_url($link,PHP_URL_PORT)!==null||$link===$excluir||!Cronica::neutral($title)||!$title||$time<=($desde??($cut-86400))||$time>$cut||parse_url($link,PHP_URL_HOST)!==$host||!str_starts_with($link,'https://')||strlen(parse_url($link,PHP_URL_PATH)??'')<15)continue;
                 if(preg_match('/acus|investigad|denunci|delito|fraude|corrup|juez|fiscal|imput|detenid|violen|víctim|menor|abus|opinión|directo|escándal|conden|presunt|querell|polémic|insult/iu',$title))continue;
                 $topics=[];
                 foreach(['Congreso'=>'congreso|diputad','Legislación'=>'decreto|proyecto de ley|aprueba la ley','Presupuestos'=>'presupuest','Investidura'=>'investidura','Votaciones'=>'votación|vota el','Senado'=>'senado','Consejo de Ministros'=>'consejo de ministros'] as $label=>$rx)

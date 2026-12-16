@@ -1,7 +1,7 @@
 <article class="dossier">
 <a class="label" href="{{$base}}/actualidad">← Actualidad</a>
 <header>
-<small>VERIFICACIÓN / {{fecha($f['fecha'])}} · {{$f['medio']}}</small>
+<small>VERIFICACIÓN / {{fecha($f['fecha'])}} @isset($f['publicacion']) · {{substr($f['publicacion'],11,5)}} Madrid @endisset · {{$f['medio']}}</small>
 <h1>{{$f['titular']}}</h1>
 <p>{{$f['contexto']}}</p>
 <a class="btn" href="{{$f['original']}}">Leer el original ↗</a>

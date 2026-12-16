@@ -23,3 +23,12 @@ foreach(['2026-03-29','2026-10-25'] as $dia) {
 comprobar(Edicion::cambiosBoe(['A'=>1,'B'=>1],['A'=>1,'B'=>2,'C'=>1])===['B'=>2,'C'=>1],'Cambios BOE');
 comprobar(Edicion::cambiosBoe([],[])===[],'Día sin boletín');
 echo "Ediciones correctas\n";
+
+foreach(['2026-03-29','2026-10-25'] as $dia){
+    $ayer=date('Y-m-d',strtotime("$dia -1 day"));
+    $lote=['desde'=>date('c',strtotime("$ayer 12:00:02")),'corte'=>date('c',strtotime("$dia 03:00:03"))];
+    foreach([[$lote['desde'],false],[$lote['corte'],true],[date('c',strtotime("$ayer 23:59")),true],
+        [date('c',strtotime("$dia 03:00:04")),false],[$ayer,false]] as [$hora,$admitir]){
+        comprobar(Edicion::enVentana(['fecha'=>substr($hora,0,10),'publicacion'=>$hora],$lote)===$admitir,'Ventana nocturna');
+    }
+}

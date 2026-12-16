@@ -33,9 +33,11 @@ if(is_file($destino) && !in_array('--ahora',$argv,true)){
     if(!is_file("$dir/parte.json") || filemtime($destino)>filemtime("$dir/parte.json"))App\Parte::generar($dir);
     exit;
 }
-$anterior=$mediodia && is_file("$dir/lote.json") ? json_decode(file_get_contents("$dir/lote.json"),true,512,JSON_THROW_ON_ERROR):[];
-$desde=$mediodia ? (isset($anterior['corte']) ? strtotime($anterior['corte']) :
-    ($anterior ? filemtime("$dir/lote.json") : strtotime("$today 03:00"))) : $inicio-48*3600;
+$ayer=date('Y-m-d',strtotime("$today -1 day"));
+$previo=$mediodia?"$dir/lote.json":"datos/prensa/$ayer/lote-12.json";
+$anterior=is_file($previo)?json_decode(file_get_contents($previo),true,512,JSON_THROW_ON_ERROR):[];
+$desde=isset($anterior['corte'])?strtotime($anterior['corte']):strtotime($mediodia?"$today 03:00":"$ayer 12:00");
+if(!$desde||$desde>=$inicio)throw new RuntimeException('Corte anterior inválido');
 $out=[]; $code=0;
 if(!$mediodia){
     try { (static function(){ require __DIR__.'/actualizar.php'; })(); }
@@ -56,10 +58,10 @@ foreach(['votaciones Congreso','promesas electorales','comisiones de investigaci
     $queries[]=['tema',[$topic],$topic.' España'];
 foreach(array_chunk(array_keys($parties),3) as $chunk)
     $queries[]=['partidos',$chunk,'("'.implode('" OR "',$chunk).'") Congreso'];
-$hosts=explode(' ','elpais.com eldiario.es publico.es infolibre.es elperiodico.com elmundo.es abc.es larazon.es elespanol.com okdiario.com theobjective.com elsaltodiario.com efe.com europapress.es elconfidencial.com civio.es maldita.es boe.es congreso.es lavozdegalicia.es lavanguardia.com elcorreo.com');
+$hosts=explode(' ','elpais.com eldiario.es publico.es infolibre.es elperiodico.com elmundo.es abc.es larazon.es elespanol.com okdiario.com theobjective.com elsaltodiario.com efe.com europapress.es elconfidencial.com civio.es maldita.es boe.es congreso.es lavozdegalicia.es lavanguardia.com elcorreo.com rtve.es');
 foreach($hosts as $host)$queries[]=['medio',[$host],"site:$host (Congreso OR diputados OR política)"];
 $articles=[];$coverage=[];
-$ventana=$mediodia ? ' when:'.max(1,(int)ceil(($inicio-$desde)/3600)).'h' : ' when:2d';
+$ventana=' when:'.max(1,(int)ceil(($inicio-$desde)/3600)).'h';
 foreach($queries as $idx=>[$type,$ids,$query]){
     $url='https://news.google.com/rss/search?'.http_build_query(['q'=>$query.$ventana,'hl'=>'es','gl'=>'ES','ceid'=>'ES:es']);
     $ch=curl_init($url);
@@ -71,7 +73,7 @@ foreach($queries as $idx=>[$type,$ids,$query]){
     $count=0;
     if($ok)foreach($feed->channel->item as $item){
         $date=strtotime((string)$item->pubDate);
-        if(!$date || $date<$desde || $date>$inicio)continue;
+        if(!$date || $date<=$desde || $date>$inicio)continue;
         $title=(string)$item->title;
         $src=(string)$item->source;
         $link=(string)$item->link;
@@ -86,7 +88,7 @@ foreach($queries as $idx=>[$type,$ids,$query]){
 }
 require_once __DIR__.'/../app/Cronica.php';
 require_once __DIR__.'/../app/Originales.php';
-[$lead,$fail]=App\Originales::elegir($inicio,$mediodia?$desde:null,$anterior['portada']['original']??'');
+[$lead,$fail]=App\Originales::elegir($inicio,$desde,$anterior['portada']['original']??'');
 require_once __DIR__.'/../app/Boletin.php';
 $boe=App\Boletin::cargar($dir,$mediodia);
 if(!in_array('consultado',array_column($coverage,2),true) && !$lead && !$boe['documentos']){

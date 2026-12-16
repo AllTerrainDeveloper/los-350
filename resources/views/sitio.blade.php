@@ -1,11 +1,11 @@
 <!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{{ $p['nombreCompleto'] ?? $v['titulo'] ?? 'Los 350' }} · Control ciudadano del Congreso</title>
-<link rel="icon" href="/mark.svg?v=4"><link rel="stylesheet" href="/estilo.css?v=9"><script defer src="/sitio.js?v=6"></script></head>
+<title>@if($section==='grupos'){{ $consulta['actual']['nombre'] ?? 'Grupos parlamentarios' }} · @endif{{ $p['nombreCompleto'] ?? $v['titulo'] ?? 'Los 350' }} · Control ciudadano del Congreso</title>
+<link rel="icon" href="/mark.svg?v=4"><link rel="stylesheet" href="/estilo.css?v=10"><script defer src="/sitio.js?v=6"></script></head>
 <body>
 <header><div class="wrap bar">
 <a class="logo" href="/"><img src="/mark.svg?v=4" alt="">LOS 350</a>
-<nav><a href="{{$base}}/actualidad">Actualidad</a><a href="{{$base}}/diputados">Diputados</a><a href="{{$base}}/votaciones">Votaciones</a><a href="{{$base}}/metodo">Metodología</a></nav>
+<nav><a href="{{$base}}/actualidad">Actualidad</a><a href="{{$base}}/grupos">Grupos</a><a href="{{$base}}/diputados">Diputados</a><a href="{{$base}}/votaciones">Votaciones</a><a href="{{$base}}/metodo">Metodología</a></nav>
 <a class="btn" href="{{$base}}/investiga">Investiga <span>↗</span></a>
 </div></header>
 @php($parte=App\Parte::ultimo())
@@ -49,6 +49,8 @@
 <a class="row" href="{{$base}}/diputado/{{$person['id']}}"><strong>{{$person['nombre']}}</strong><span>{{$person['grupo']}}</span><span>{{$person['provincia']}}</span><b>↗</b></a>
 @endforeach</div>
 @if($section==='inicio')<a class="btn" href="{{$base}}/diputados">Ver las 350 fichas →</a>@endif
+@elseif($section==='grupos')
+@include('grupos',$consulta)
 @elseif($section==='verificacion')
 @include('verificacion',['f'=>$consulta])
 @elseif($section==='actualidad')
@@ -59,7 +61,7 @@
 @if($q)<a href="{{$base}}/actualidad">Limpiar búsqueda</a>@endif
 @forelse(App\Etiquetas::buscar($q) as $news)
 <article class="article news">
-<small>{{fecha($news['fecha'])}} · {{$news['medio']}} @if($q) · {{count($news['matches'])}} coincidencias @endif</small>
+<small>{{fecha($news['fecha'])}} @isset($news['publicacion']) · {{substr($news['publicacion'],11,5)}} Madrid @endisset · {{$news['medio']}} @if($q) · {{count($news['matches'])}} coincidencias @endif</small>
 <h3><a href="{{$news['original']}}">{{$news['titular']}} ↗</a></h3>
 <p>{{$news['contexto']}}</p>
 @include('enlace',['item'=>$news])
