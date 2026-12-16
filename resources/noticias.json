@@ -1,5 +1,340 @@
-{"analisis":[
-{"datos":{"original":"https://www.eldiario.es/politica/ultima-hora-actualidad-politica-directo_6_13736609_1127296.html","medio":"elDiario.es","fecha":"2026-12-15","titular":"Bolaños, Redondo y Tolón acuden al Congreso para recoger sus actas","contexto":"La información identifica a los tres electos. Recoger el acta es un trámite previo a la constitución de la Cámara. No equivale por sí solo a adquirir la condición plena de diputado.","etiquetas":["Félix Bolaños","Ana Redondo","Milagros Tolón","Recogida de actas","Congreso","XVI legislatura"],"personas":["XV-253"]}},
-{"datos":{"original":"https://elpais.com/espana/elecciones-generales/2026-11-30/fechas-clave-tras-la-victoria-del-pp-el-29-n-que-pasa-a-partir-de-ahora-cuando-se-podra-formar-gobierno.html","medio":"El País","fecha":"2026-11-30","titular":"El calendario de las Cortes tras las elecciones del 29 de noviembre","contexto":"El artículo distingue la fecha de constitución de las Cortes de las previsiones de investidura. El decreto confirma el 23 de diciembre a las 10:00 para la sesión constitutiva. No fija la fecha de investidura.","documento":"https://www.boe.es/buscar/doc.php?id=BOE-A-2026-20742","etiquetas":["Elecciones generales","Sesión constitutiva","Cortes Generales","Congreso","Investidura","XVI legislatura","29-N"]}},
-{"datos":{"original":"https://www.europapress.es/nacional/noticia-23-diciembre-vispera-nochebuena-dia-elegido-nuevas-cortes-generales-votar-presidencias-20261005210230.html","medio":"Europa Press","fecha":"2026-10-05","titular":"Congreso y Senado elegirán sus presidencias el 23 de diciembre","contexto":"La convocatoria de las sesiones constitutivas coincide con el artículo 5 del decreto publicado el 6 de octubre. La fecha no anticipa quién presidirá cada Cámara.","documento":"https://www.boe.es/buscar/doc.php?id=BOE-A-2026-20742","etiquetas":["Sesión constitutiva","Cortes Generales","Congreso","Senado","Presidencias"]}}
-]}
+{
+  "analisis": [
+    {
+      "datos": {
+        "original": "https://www.eldiario.es/politica/ultima-hora-actualidad-politica-directo_6_13736609_1127296.html",
+        "medio": "elDiario.es",
+        "fecha": "2026-12-15",
+        "titular": "Bolaños, Redondo y Tolón acuden al Congreso para recoger sus actas",
+        "contexto": "La información identifica a los tres electos. Recoger el acta es un trámite previo a la constitución de la Cámara. No equivale por sí solo a adquirir la condición plena de diputado.",
+        "etiquetas": [
+          "Félix Bolaños",
+          "Ana Redondo",
+          "Milagros Tolón",
+          "Recogida de actas",
+          "Congreso",
+          "XVI legislatura"
+        ],
+        "personas": [
+          "XV-253"
+        ],
+        "editorial": true,
+        "afirmaciones": [
+          {
+            "afirmacion": "Los tres ministros acudieron al Congreso para acreditar su elección.",
+            "razon": "Europa Press informó también de la visita. Los dos relatos no prueban por sí solos que se completaran todos los trámites.",
+            "fuentes_a_favor": [
+              {
+                "url": "https://www.europapress.es/nacional/noticia-bolanos-redondo-tolon-acuden-congreso-recoger-actas-diputados-20261215125834.html",
+                "respaldo": "Crónica de la presentación de credenciales."
+              }
+            ],
+            "fuentes_en_contra": [],
+            "tipo": "hecho",
+            "estado": "parcial",
+            "pregunta": "¿Cuándo consta en el Diario de Sesiones el acatamiento de la Constitución de los tres electos?"
+          }
+        ],
+        "limites": "Una visita al Congreso no acredita la toma de posesión.",
+        "corte": "2026-12-16",
+        "boe": {
+          "estado": "Referencia documental",
+          "documentos": [
+            {
+              "url": "https://www.boe.es/buscar/act.php?id=BOE-A-1982-5196",
+              "articulo": "Artículo 20",
+              "identificador": "BOE-A-1982-5196",
+              "contraste": "La condición plena requiere cumplir conjuntamente los requisitos del Reglamento.",
+              "vigencia": ""
+            }
+          ]
+        }
+      }
+    },
+    {
+      "datos": {
+        "original": "https://elpais.com/espana/elecciones-generales/2026-11-30/fechas-clave-tras-la-victoria-del-pp-el-29-n-que-pasa-a-partir-de-ahora-cuando-se-podra-formar-gobierno.html",
+        "medio": "El País",
+        "fecha": "2026-11-30",
+        "titular": "El calendario de las Cortes tras las elecciones del 29 de noviembre",
+        "contexto": "El artículo distingue la fecha de constitución de las Cortes de las previsiones de investidura. El decreto confirma el 23 de diciembre a las 10:00 para la sesión constitutiva. No fija la fecha de investidura.",
+        "documento": "https://www.boe.es/buscar/doc.php?id=BOE-A-2026-20742",
+        "etiquetas": [
+          "Elecciones generales",
+          "Sesión constitutiva",
+          "Cortes Generales",
+          "Congreso",
+          "Investidura",
+          "XVI legislatura",
+          "29-N"
+        ],
+        "editorial": true,
+        "afirmaciones": [
+          {
+            "afirmacion": "Las sesiones constitutivas se convocaron para el 23 de diciembre a las 10:00.",
+            "razon": "La fecha y la hora figuran en la convocatoria oficial de ambas Cámaras.",
+            "fuentes_a_favor": [
+              {
+                "url": "https://www.boe.es/buscar/doc.php?id=BOE-A-2026-20742",
+                "respaldo": "El artículo 5 establece el momento de la constitución."
+              }
+            ],
+            "fuentes_en_contra": [],
+            "tipo": "hecho",
+            "estado": "respaldada"
+          }
+        ],
+        "limites": "La convocatoria no fija el resultado de las votaciones ni la fecha de investidura.",
+        "corte": "2026-12-16",
+        "boe": {
+          "estado": "Referencia documental",
+          "documentos": [
+            {
+              "url": "https://www.boe.es/buscar/doc.php?id=BOE-A-2026-20742",
+              "articulo": "Artículo 5",
+              "identificador": "BOE-A-2026-20742",
+              "contraste": "Confirma la fecha y hora de las sesiones constitutivas.",
+              "vigencia": ""
+            }
+          ]
+        }
+      }
+    },
+    {
+      "datos": {
+        "original": "https://www.europapress.es/nacional/noticia-23-diciembre-vispera-nochebuena-dia-elegido-nuevas-cortes-generales-votar-presidencias-20261005210230.html",
+        "medio": "Europa Press",
+        "fecha": "2026-10-05",
+        "titular": "Congreso y Senado elegirán sus presidencias el 23 de diciembre",
+        "contexto": "La convocatoria de las sesiones constitutivas coincide con el artículo 5 del decreto publicado el 6 de octubre. La fecha no anticipa quién presidirá cada Cámara.",
+        "documento": "https://www.boe.es/buscar/doc.php?id=BOE-A-2026-20742",
+        "etiquetas": [
+          "Sesión constitutiva",
+          "Cortes Generales",
+          "Congreso",
+          "Senado",
+          "Presidencias"
+        ],
+        "editorial": true,
+        "afirmaciones": [
+          {
+            "afirmacion": "Las sesiones constitutivas se convocaron para el 23 de diciembre a las 10:00.",
+            "razon": "La fecha y la hora figuran en la convocatoria oficial de ambas Cámaras.",
+            "fuentes_a_favor": [
+              {
+                "url": "https://www.boe.es/buscar/doc.php?id=BOE-A-2026-20742",
+                "respaldo": "El artículo 5 establece el momento de la constitución."
+              }
+            ],
+            "fuentes_en_contra": [],
+            "tipo": "hecho",
+            "estado": "respaldada"
+          }
+        ],
+        "limites": "La convocatoria no fija el resultado de las votaciones ni la fecha de investidura.",
+        "corte": "2026-12-16",
+        "boe": {
+          "estado": "Referencia documental",
+          "documentos": [
+            {
+              "url": "https://www.boe.es/buscar/doc.php?id=BOE-A-2026-20742",
+              "articulo": "Artículo 5",
+              "identificador": "BOE-A-2026-20742",
+              "contraste": "Confirma la fecha y hora de las sesiones constitutivas.",
+              "vigencia": ""
+            }
+          ]
+        }
+      }
+    },
+    {
+      "datos": {
+        "original": "https://www.eldiario.es/politica/frente-amplio-echa-andar-congreso-conclave-definir-rol-ada-colau-emilio-delgado_1_13738849.html",
+        "fecha": "2026-12-15",
+        "titular": "Frente Amplio convoca una reunión en el Congreso para tratar la organización de su grupo parlamentario",
+        "medio": "elDiario.es",
+        "contexto": "La reunión prevista para el 16 de diciembre aborda la organización del grupo. La convocatoria y el reparto de cargos son dos cuestiones distintas.",
+        "etiquetas": [
+          "Frente Amplio",
+          "Congreso de los Diputados",
+          "Junta de Portavoces",
+          "Ada Colau Ballano",
+          "Emilio Delgado Orgaz",
+          "Constitución de grupos parlamentarios"
+        ],
+        "editorial": true,
+        "afirmaciones": [
+          {
+            "afirmacion": "Se convocó una reunión para el 16 de diciembre.",
+            "razon": "La convocatoria también apareció en Público.",
+            "fuentes_a_favor": [
+              {
+                "url": "https://www.publico.es/politica/partidos-frente-amplio-reuniran-16-diciembre-primera-vez-29n.html",
+                "respaldo": "Información sobre la fecha y el propósito de la reunión."
+              }
+            ],
+            "fuentes_en_contra": [],
+            "tipo": "hecho",
+            "estado": "respaldada"
+          },
+          {
+            "afirmacion": "La reunión determinaría quién asumirá la portavocía.",
+            "razon": "Una previsión sobre el orden del día no acredita una designación formal.",
+            "fuentes_a_favor": [],
+            "fuentes_en_contra": [],
+            "tipo": "predicción",
+            "estado": "no comprobada",
+            "pregunta": "¿Quién figura como portavoz del Frente Amplio en la comunicación oficial de constitución del grupo para la XVI legislatura?"
+          }
+        ],
+        "limites": "El reparto de funciones puede cambiar hasta su comunicación al Congreso.",
+        "corte": "2026-12-16",
+        "boe": {
+          "estado": "Referencia documental",
+          "documentos": [
+            {
+              "url": "https://www.boe.es/buscar/act.php?id=BOE-A-1982-5196",
+              "articulo": "Artículo 24",
+              "identificador": "BOE-A-1982-5196",
+              "contraste": "El escrito de constitución del grupo identifica a su portavoz.",
+              "vigencia": ""
+            }
+          ]
+        },
+        "relaciones": [
+          {
+            "id_noticia": "b5c8b5b15089334fa290a5c4c9882c9b9a61e0c4fc25a25644ae89914c9100db",
+            "motivo": "La constitución del Congreso abre el plazo reglamentario para formar grupos.",
+            "falta": "La fecha efectiva del registro del grupo y la identidad de su portavoz.",
+            "fuente": "https://www.boe.es/buscar/act.php?id=BOE-A-1982-5196"
+          }
+        ]
+      }
+    },
+    {
+      "datos": {
+        "original": "https://www.lamoncloa.gob.es/consejodeministros/referencias/paginas/2026/20261215-referencia-rueda-de-prensa-ministros.aspx",
+        "fecha": "2026-12-15",
+        "titular": "Qué aprobó el Consejo de Ministros sobre las pensiones de 2027",
+        "medio": "La Moncloa",
+        "contexto": "El comunicado distingue una subida general y varios incrementos específicos.",
+        "etiquetas": [
+          "Consejo de Ministros",
+          "Pensiones contributivas",
+          "Revalorización 2027"
+        ],
+        "editorial": true,
+        "afirmaciones": [
+          {
+            "afirmacion": "El Gobierno anunció una subida general del 3,5 % para 2027.",
+            "razon": "RTVE recoge la misma cifra del Consejo de Ministros. Ambas publicaciones parten del anuncio oficial.",
+            "fuentes_a_favor": [
+              {
+                "url": "https://www.rtve.es/noticias/20261215/gobierno-aprueba-subida-pensiones-2027/17358110.shtml",
+                "respaldo": "Cobertura del acuerdo de revalorización."
+              }
+            ],
+            "fuentes_en_contra": [],
+            "tipo": "hecho",
+            "estado": "respaldada"
+          }
+        ],
+        "limites": "Este contraste se limita al anuncio. La vigencia y las condiciones deben comprobarse en el texto publicado.",
+        "corte": "2026-12-16",
+        "boe": {
+          "estado": "Sin contraste específico publicado",
+          "documentos": []
+        }
+      }
+    },
+    {
+      "datos": {
+        "original": "https://www.rtve.es/noticias/20261215/gobierno-aprueba-subida-pensiones-2027/17358110.shtml",
+        "fecha": "2026-12-15",
+        "titular": "Pensiones de 2027 · ¿a quién corresponde el 14,2 %?",
+        "medio": "RTVE",
+        "contexto": "El porcentaje más alto del titular corresponde a categorías concretas.",
+        "etiquetas": [
+          "Pensiones mínimas",
+          "Revalorización 2027",
+          "Consejo de Ministros",
+          "Ingreso mínimo vital"
+        ],
+        "editorial": true,
+        "afirmaciones": [
+          {
+            "afirmacion": "El 14,2 % anunciado afecta a determinadas pensiones mínimas.",
+            "razon": "La referencia del Gobierno distingue las pensiones con cónyuge a cargo y las de viudedad con cargas familiares.",
+            "fuentes_a_favor": [
+              {
+                "url": "https://www.lamoncloa.gob.es/consejodeministros/referencias/paginas/2026/20261215-referencia-rueda-de-prensa-ministros.aspx",
+                "respaldo": "Desglose de los incrementos anunciados por tipo de prestación."
+              }
+            ],
+            "fuentes_en_contra": [],
+            "tipo": "hecho",
+            "estado": "respaldada"
+          },
+          {
+            "afirmacion": "Las subidas anunciadas se aplicarían en 2027.",
+            "razon": "La referencia del Consejo explica el acuerdo. Falta incorporar a esta ficha la disposición que regula su aplicación.",
+            "fuentes_a_favor": [
+              {
+                "url": "https://www.lamoncloa.gob.es/consejodeministros/referencias/paginas/2026/20261215-referencia-rueda-de-prensa-ministros.aspx",
+                "respaldo": "Previsión comunicada el 15 de diciembre."
+              }
+            ],
+            "fuentes_en_contra": [],
+            "tipo": "hecho",
+            "estado": "parcial",
+            "pregunta": "¿Qué disposición del BOE regula la revalorización de 2027 y qué porcentajes fija por categoría?"
+          }
+        ],
+        "limites": "Las cifras son variaciones anunciadas respecto de 2026. La categoría de mínimas incluye excepciones. Los porcentajes no se suman.",
+        "corte": "2026-12-16",
+        "boe": {
+          "estado": "Sin contraste específico publicado",
+          "documentos": []
+        },
+        "datos_visuales": [
+          {
+            "formato": "barras",
+            "titulo": "Incrementos anunciados",
+            "periodo": "2027 frente a 2026",
+            "unidad": "%",
+            "filas": [
+              {
+                "concepto": "General contributivas",
+                "valor": 3.5,
+                "fuente": "https://www.lamoncloa.gob.es/consejodeministros/referencias/paginas/2026/20261215-referencia-rueda-de-prensa-ministros.aspx"
+              },
+              {
+                "concepto": "Mínimas · aproximado",
+                "valor": 8.8,
+                "fuente": "https://www.lamoncloa.gob.es/consejodeministros/referencias/paginas/2026/20261215-referencia-rueda-de-prensa-ministros.aspx"
+              },
+              {
+                "concepto": "No contributivas e IMV",
+                "valor": 14.1,
+                "fuente": "https://www.lamoncloa.gob.es/consejodeministros/referencias/paginas/2026/20261215-referencia-rueda-de-prensa-ministros.aspx"
+              },
+              {
+                "concepto": "Con cónyuge a cargo o viudedad con cargas familiares",
+                "valor": 14.2,
+                "fuente": "https://www.lamoncloa.gob.es/consejodeministros/referencias/paginas/2026/20261215-referencia-rueda-de-prensa-ministros.aspx"
+              }
+            ]
+          }
+        ],
+        "relaciones": [
+          {
+            "id_noticia": "9e6d6aa7941a2344a7af017e32b4dd20154fd537b44b9157c2341515658de5ca",
+            "motivo": "Ambos textos describen el mismo acuerdo del Consejo de Ministros.",
+            "falta": "Comprobar el alcance definitivo en el texto normativo.",
+            "fuente": "https://www.lamoncloa.gob.es/consejodeministros/referencias/paginas/2026/20261215-referencia-rueda-de-prensa-ministros.aspx"
+          }
+        ]
+      }
+    }
+  ]
+}

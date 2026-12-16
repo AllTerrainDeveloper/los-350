@@ -34,6 +34,7 @@ function page350($section,$id=null){
     $filtered=array_filter($people,fn($p)=>(!$grupo||$grupo===$p['grupo'])&&(!$provincia||$provincia===$p['provincia'])&&$match(implode(' ',$p)));
     $votes=$members=[]; $p=$v=null;
     $consulta = [];
+    if ($section==='verificacion') $consulta=App\Verificacion::ficha($id);
     if ($section === 'investiga') {
         $nombre = trim(mb_substr(request()->string('nombre')->toString(),0,120));
         $consulta = Investigacion::resolver($people,$nombre,$q);
@@ -100,6 +101,7 @@ Route::get('/pregunta',function($leg){
     $nombre=$persona ? (rows('SELECT nombre FROM personas WHERE id=?',[$persona])[0]['nombre']??'') : '';
     return redirect('/'.$leg.'/investiga'.($nombre ? '?nombre='.urlencode($nombre) : ''));
 });
+Route::get('/verificacion/{id}',fn($leg,$id)=>page350('verificacion',$id))->where('id','[a-f0-9]{64}');
 Route::get('/diputado/{id}',fn($leg,$id)=>page350('diputado',$id))->whereNumber('id');
 Route::get('/votacion/{id}',fn($leg,$id)=>page350('votacion',$id))->where('id','s[0-9]+-v[0-9]+');
 });

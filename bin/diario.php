@@ -97,6 +97,8 @@ if($mediodia){
     $boe['documentos']=App\Edicion::cambiosBoe($anterior['boe']['documentos']??[],$boe['documentos']);
 }
 $lote=['turno'=>$turno,'desde'=>date('c',$desde),'corte'=>date('c',$inicio),'finalizado'=>date('c'),'cronica_previa'=>App\Cronica::ultimas()[0]??null,'boe'=>$boe,'portada'=>$lead,'fallos_rss'=>$fail,'antecedentes'=>require __DIR__.'/../resources/control.php','fecha'=>$today,'modelo'=>'gpt-6.2-sol','archivo'=>$leg,'fuente_actualizada'=>$mediodia?null:($code===0),'personas'=>$people,'consultas'=>$coverage,'articulos'=>array_values($articles)];
+require_once 'app/Verificacion.php';
+$lote+=App\Verificacion::contexto(new PDO('sqlite:datos/prensa.sqlite'));
 $json=json_encode($lote,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR);
 if(file_put_contents("$destino.tmp",$json)!==strlen($json) || !rename("$destino.tmp",$destino))throw new RuntimeException('Error al guardar el lote');
 echo count($people).' fichas, '.count($articles).' artículos, '.count(array_filter($coverage,fn($c)=>$c[2]==='fallo'))." consultas fallidas\n";
