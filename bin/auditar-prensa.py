@@ -8,9 +8,15 @@ def audit(batch,report):
     if (batch['fecha'],batch['turno'])!=(report['fecha'],report['turno']):
         raise ValueError('La revisión corresponde a otro lote')
     domains=report.get('medios',{})
-    print('Fuentes rastreadas',len(domains))
+    print('Fuentes registradas',len(domains))
+    print('Medio | Estado | RSS | HTTP RSS | Google | Pistas | Respuestas HTTP | Pausa hasta (Unix)')
+    for host,row in domains.items():
+        print(host,*(row.get(k,'—') for k in ('estado','rss','http_rss','google','pistas','http','pausa_hasta')),sep=' | ')
+    alt=report.get('alternativas',{})
+    print('Alternativas, pistas y hechos encontrados',alt.get('pistas',0),alt.get('hechos',0))
+    for source,error in report.get('fallos',[]):print('Fallo',source,error,sep=' | ')
     print('Acciones de búsqueda en rastreo',sum(
-        action.get('type')=='search' for domain in domains.values() for action in domain['busquedas']))
+        action.get('type')=='search' for domain in [*domains.values(),alt] for action in domain.get('busquedas',[])))
     print('Medio | Intervalo | Apertura del original | Búsqueda BOE | Afirmaciones | Con evidencia contraria')
     for row in report['analisis']:
         a=row['datos']
