@@ -2,9 +2,10 @@
 <a class="label" href="{{$base}}/actualidad">← Actualidad</a>
 <header>
 <small>VERIFICACIÓN / {{fecha($f['fecha'])}} @isset($f['publicacion']) · {{substr($f['publicacion'],11,5)}} Madrid @endisset · {{$f['medio']}}</small>
+@include('perfil-fuente',['urlFuente'=>$f['original']])
 <h1>{{$f['titular']}}</h1>
 <p>{{$f['contexto']}}</p>
-<a class="btn" href="{{$f['original']}}">Leer el original ↗</a>
+<a class="btn" href="{{$f['original']}}">Leer el original ↗</a> <a href="{{$base}}/explorar?nodo=n-{{$id}}#mapa">Ver conexiones →</a>
 <p class="notice">{{isset($f['editorial'])?'Contraste editorial':'Análisis automático con IA'}} · Corte del {{fecha($f['corte']??$f['fecha'])}} @if(isset($f['lectura'])) · Lectura {{$f['lectura']}} @endif</p>
 </header>
 <h2>01 / AFIRMACIONES</h2>
@@ -17,7 +18,8 @@
 @if(!empty($c[$k]))
 <strong>{{$label}}</strong>
 @foreach($c[$k] as $ref)
-<p class="proof"><a href="{{$ref['url']}}">{{parse_url($ref['url'],PHP_URL_HOST)}} ↗</a> @if(!empty($ref['fecha'])) · {{fecha($ref['fecha'])}} @endif<br>{{$ref['respaldo']}}</p>
+<p class="proof"><a href="{{$ref['url']}}">{{parse_url($ref['url'],PHP_URL_HOST)}} ↗</a> @if(!empty($ref['fecha'])) · {{fecha($ref['fecha'])}} @endif @include('perfil-fuente',['urlFuente'=>$ref['url']])
+<br>{{$ref['respaldo']}}</p>
 @endforeach
 @endif
 @endforeach

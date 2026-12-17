@@ -45,7 +45,7 @@ final class Verificacion
             && !preg_match('/https?:|@|\b\d{8}[A-Z]\b|acusaci|acusad|imputad|presunt|denunciad|investigad[oa]s?\b|delito|querella|soborno|agresi[oó]n|abusos? sexual/iu',$texto);
     }
 
-    public static function publicar(array $a, string $fecha): ?array
+    public static function publicar(array $a, string $fecha, array $lote=[]): ?array
     {
         if(($a['version']??'')!=='1'||!self::url($a['original'])||!self::seguro($a['titular']??null)
             ||!self::seguro($a['resumen_publico']??null)||!self::seguro($a['medio']??null)
@@ -68,7 +68,9 @@ final class Verificacion
                     && ($doc['fecha_publicacion']??'')===$a['fecha'] && self::seguro($doc['contraste']??null))$norma=true;
             }
         }
+        $clasificada=false;
         foreach($a['afirmaciones']??[] as $c){
+            if(array_key_exists('partidos',$c))$clasificada=true;
             if($out['lectura']!=='completa'||($c['revision']??'')!=='publicable'||!self::seguro($c['afirmacion']??null)
                 ||!self::seguro($c['razon']??null)||!in_array($c['tipo']??'',['hecho','opinión','declaración','predicción'],true)){
                 $out['reservadas']++;
@@ -104,8 +106,12 @@ final class Verificacion
                 if(!empty($a['riesgos'])||!$oficial||!in_array($estado,['respaldada','contradicha'],true)||!in_array($tipo,['resuelta','refutada'],true))$tipo='avance';
                 $fila['seguimiento'][]=['id'=>$link['id'],'tipo'=>$tipo,'motivo'=>$link['explicacion'],'fuente'=>$link['fuente']];
             }
+            if(isset($c['partidos']) && empty($a['riesgos'])){
+                $fila['partidos']=Partidos::validar($fila,$c['partidos'],$lote);
+            }
             $out['afirmaciones'][]=$fila;
         }
+        if($clasificada)$out['archivo_partidos']=$lote['archivo']??'';
         $out['boe']=['estado'=>'no accesible','documentos'=>[]];
         if($out['reservadas']||!empty($a['riesgos'])||$out['lectura']!=='completa')return $out;
         $boe=$a['boe']??[];

@@ -71,6 +71,30 @@ function page350($section,$id=null){
     }
     if ($section !== 'investiga') $votes=array_filter($votes,fn($a)=>$match($a['titulo'].' '.$a['fecha']));
     $page=max(1,min(1000,request()->integer('pagina',1)));
+    if($section==='explorar'){
+        $consulta=(new App\Explorador)->consultar($leg,$q,$page);
+        if(isset($consulta['conexiones']))return response()->json($consulta,200,[
+            'Content-Disposition'=>'attachment; filename="los350-conexiones.json"',
+            'X-Robots-Tag'=>'noindex'],JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES);
+    }
+    abort_if($section==='bienes'&&!config('app.registro_bienes_publico'),404);
+    if(config('app.registro_bienes_publico')&&in_array($section,['bienes','diputado'],true)){
+        $registro=App\Patrimonio::publico(App\Lectura::abrir(base_path('datos/prensa.sqlite')),$leg);
+        if($section==='diputado')$consulta['bienes']=$registro[$leg.'-'.$id]??[];
+        else{
+            $estado=request()->string('estado')->toString();
+            $filas=[];
+            foreach($filtered as $persona){
+                $b=$registro[$leg.'-'.$persona['id']]??[];
+                if($estado==='revisado'&&empty($b['contrastes']))continue;
+                if($estado==='sin-declaracion'&&!empty($b['documento']))continue;
+                if($estado==='con-declaracion'&&empty($b['documento']))continue;
+                $filas[]=$persona+['bienes'=>$b];
+            }
+            $consulta=compact('estado','filas');
+        }
+    }
+    if($section==='partidos')$consulta=App\Partidos::archivo($leg,$id,$q,$page);
     $respuesta = response()->view('sitio',compact('consulta','leg','base','section','people','filtered','meta','q','grupo','provincia','p','v','votes','members','page','id'))
       ->header('X-Robots-Tag','noindex')->header('Cache-Control','private, no-store');
     $visita = request();
@@ -101,8 +125,9 @@ function page350($section,$id=null){
 Route::get('/',fn()=>page350('inicio'));
 Route::prefix('{leg}')->where(['leg'=>'xv|xvi'])->group(function(){
 Route::get('/',fn()=>page350('inicio'));
+Route::get('/partidos/{id?}',fn($leg,$id=null)=>page350('partidos',$id))->where('id','[a-z0-9-]+');
 Route::get('/grupos/{id?}',fn($leg,$id=null)=>page350('grupos',$id))->where('id','[a-z0-9-]+');
-foreach(['diputados','votaciones','actualidad','metodo','investiga'] as $s) Route::get('/'.$s,fn()=>page350($s));
+foreach(['bienes','explorar','diputados','votaciones','actualidad','metodo','investiga'] as $s) Route::get('/'.$s,fn()=>page350($s));
 Route::get('/pregunta',function($leg){
     $persona=request()->integer('persona');
     $nombre=$persona ? (rows('SELECT nombre FROM personas WHERE id=?',[$persona])[0]['nombre']??'') : '';

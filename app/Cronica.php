@@ -18,7 +18,7 @@ class Cronica {
         foreach($story['parrafos'] as $p){
             $url=$p['original'];
             $a=$reviews[$url]??null;
-            if(!$a||!$check($url)||$a['lectura']!=='completa'||($a['riesgos']??null)!==[]||($p['sensible']??null)!==false||!self::neutral($p['texto'].' '.$p['impacto_nacional']))return null;
+            if(!$a||!empty($a['patrimonio_privado'])||!$check($url)||$a['lectura']!=='completa'||($a['riesgos']??null)!==[]||($p['sensible']??null)!==false||!self::neutral($p['texto'].' '.$p['impacto_nacional']))return null;
             if($p['ambito']==='regional' && mb_strlen($p['impacto_nacional'])<40)return null;
             if($p['consecuencia']==='otra'||!$p['evidencias'])return null;
             $days=(strtotime($batch['fecha'])-strtotime($a['fecha']))/86400;

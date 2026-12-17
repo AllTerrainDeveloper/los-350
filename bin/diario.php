@@ -7,6 +7,7 @@ umask(0077);
 require_once 'app/Edicion.php';
 require_once 'app/Etiquetas.php';
 require_once 'app/Parte.php';
+require_once 'app/Patrimonio.php';
 $inicio=time();
 $turno=in_array('--mediodia',$argv,true) ? 'mediodia' :
     (in_array('--ahora',$argv,true) ? 'completa' : App\Edicion::turno((int)date('G',$inicio)));
@@ -54,7 +55,7 @@ foreach($db->query('SELECT datos FROM personas') as $row){
     $parties[$p['partido']]=true;
 }
 $queries=[];
-foreach(['votaciones Congreso','promesas electorales','comisiones de investigación','presupuestos generales','control al Gobierno','contratación pública','BOE decretos','investidura'] as $topic)
+foreach(['votaciones Congreso','diputados declaración bienes inmuebles','promesas electorales','comisiones de investigación','presupuestos generales','control al Gobierno','contratación pública','BOE decretos','investidura'] as $topic)
     $queries[]=['tema',[$topic],$topic.' España'];
 foreach(array_chunk(array_keys($parties),3) as $chunk)
     $queries[]=['partidos',$chunk,'("'.implode('" OR "',$chunk).'") Congreso'];
@@ -102,7 +103,9 @@ if($mediodia){
 }
 $lote=['turno'=>$turno,'desde'=>date('c',$desde),'corte'=>date('c',$inicio),'finalizado'=>date('c'),'cronica_previa'=>App\Cronica::ultimas()[0]??null,'boe'=>$boe,'rss_oficial'=>$rss,'fallos_rss'=>$fail,'antecedentes'=>require __DIR__.'/../resources/control.php','fecha'=>$today,'modelo'=>'gpt-6.2-sol','archivo'=>$leg,'fuente_actualizada'=>$mediodia?null:($code===0),'personas'=>$people,'consultas'=>$coverage,'articulos'=>array_values($articles)];
 require_once 'app/Verificacion.php';
-$lote+=App\Verificacion::contexto(new PDO('sqlite:datos/prensa.sqlite'));
+$prensa=new PDO('sqlite:datos/prensa.sqlite');
+$lote+=App\Verificacion::contexto($prensa);
+$lote['patrimonio']=App\Patrimonio::sincronizar($prensa,$db,$leg);
 $json=json_encode($lote,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR);
 if(file_put_contents("$destino.tmp",$json)!==strlen($json) || !rename("$destino.tmp",$destino))throw new RuntimeException('Error al guardar el lote');
 echo count($people).' fichas, '.count($articles).' artículos, '.count(array_filter($coverage,fn($c)=>$c[2]==='fallo'))." consultas fallidas\n";

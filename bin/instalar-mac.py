@@ -11,6 +11,9 @@ for line in (root/'.env').read_text().splitlines():
     if k in keys:config[k]=v.strip("'")
 assert all(config[k] for k in keys)
 (worker/'conexion.json').write_text(json.dumps(config))
+shutil.copytree(root/'bin/skills',worker/'skills',dirs_exist_ok=True)
+shutil.copyfile(root/'bin/clasificador.py',worker/'clasificador.py')
+shutil.copyfile(root/'bin/decisions.py',worker/'decisions.py')
 shutil.copyfile(root/'bin/prensa.py',worker/'prensa.py')
 label='es.los350.prensa'
 dest=Path.home()/'Library'/'LaunchAgents'/(label+'.plist')

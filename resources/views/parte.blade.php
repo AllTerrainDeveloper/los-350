@@ -55,7 +55,7 @@ No se pudo consultar el BOE del día
 <div class="article"><p>{{$c[3]}}</p>
 <small>{{fecha($c[8])}} · {{$c[7]}}</small>
 <p>{{$c[9]['si']}} sí · {{$c[9]['no']}} no · {{$c[9]['abstencion']}} abstenciones · {{$c[9]['noVota']}} sin votar</p>
-<a href="{{$c[4]}}">Noticia original ↗</a> · <a href="{{$c[5]}}">Contrastar resultado ↗</a> · <a href="/xv/votacion/{{$c[6]}}">Ver voto individual →</a></div>
+<a href="{{$c[4]}}">Noticia original ↗</a> · <a href="{{$c[5]}}">Contrastar resultado ↗</a> · <a href="/xv/votacion/{{$c[6]}}">Ver voto individual →</a> · <a href="/xv/explorar?nodo=c-{{$slug}}#mapa">Ver conexiones →</a></div>
 </details>
 @endforeach
 </section>

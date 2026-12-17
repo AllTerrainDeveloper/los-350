@@ -10,6 +10,50 @@ class Ediciones(unittest.TestCase):
         self.batch=dict(turno='mediodia',fecha='2026-12-15',archivo='XV',personas={},
                         articulos=[],boe={'documentos':[]},desde='2026-12-15T03:00:03+01:00',
                         corte='2026-12-15T12:00:02+01:00')
+    def test_fuentes_cronica(self):
+        url='https://www.rtve.es/noticias/ejemplo'
+        ref='https://www.boe.es/buscar/doc.php?id=ejemplo'
+        claim=dict(estado='respaldada',revision='publicable',fuentes_a_favor=[
+            dict(url=u) for u in (url,ref,ref,'https://boe.es.invalid/prueba')])
+        data=dict(original=url,riesgos=[],lectura='completa',afirmaciones=[claim])
+        sources=prensa.story_sources([dict(datos=data)])
+        self.assertEqual(sources,{url:[ref]})
+        variant=prensa.story_schema(sources)['properties']['parrafos']['items']['anyOf'][0]['properties']
+        self.assertEqual(variant['original']['enum'],[url])
+        self.assertEqual(variant['evidencias']['items']['enum'],[ref])
+        for change in [dict(riesgos=['alerta']),dict(lectura='parcial'),
+                       dict(afirmaciones=[dict(claim,revision='sensible')]),
+                       dict(afirmaciones=[dict(claim,estado='parcial')])]:
+            self.assertFalse(prensa.story_sources([dict(datos=dict(data,**change))]))
+        self.assertEqual(prensa.story_schema({})['properties']['parrafos']['maxItems'],0)
+
+    @patch.object(prensa,'agent')
+    def test_partidos(self,agent):
+        self.batch['personas']={'XV-1':['Nombre','BNG','Mixto'],'XV-2':['Otro','UPN','Mixto']}
+        catalog=prensa.party_catalog(self.batch)
+        self.assertEqual(catalog['candidaturas'],{'BNG':['Mixto'],'UPN':['Mixto']})
+        url='https://elpais.com/espana/ejemplo'
+        agent.return_value={'datos':dict(original=url,boe={},afirmaciones=[]),'busquedas':[]}
+        prensa.check(url,catalog=catalog)
+        task,data,schema=agent.call_args.args
+        self.assertIn(prensa.party_skill(),task)
+        self.assertEqual(data['catalogo'],catalog)
+        self.assertIn('partidos',schema['properties']['afirmaciones']['items']['required'])
+
+    @patch.object(prensa,'agent')
+    def test_patrimonio(self,agent):
+        self.batch.update(personas={'XV-1':['Ejemplo','BNG']},patrimonio={'XV-1':{'documento':'https://www.congreso.es/docbienes/ejemplo.pdf'}})
+        item=dict(original='https://www.rtve.es/noticias/ejemplo',mandato='XV-1',cifra=12)
+        agent.return_value={'datos':{'propuestas':[item,dict(item,mandato='XVI-1')]},'busquedas':[]}
+        a=dict(original=item['original'],lectura='completa',publicacion=self.batch['corte'])
+        self.assertFalse(prensa.property_review(self.batch,[dict(datos=a)])['propuestas'])
+        a['patrimonio_privado']=True
+        self.assertEqual(prensa.property_review(self.batch,[dict(datos=a)])['propuestas'],[item])
+        self.assertIn('XV-1',agent.call_args.args[1]['declaraciones'])
+        a['publicacion']=self.batch['desde']
+        self.assertFalse(prensa.property_review(self.batch,[dict(datos=a)])['propuestas'])
+        self.assertEqual(agent.call_count,1)
+
     def test_intervalo(self):
         for d in ['2026-12-13T10:00:00+01:00',self.batch['desde'],'2026-12-15',
                   '2026-12-15T10:00','2026-12-15T11:00:03Z','ayer',None]:

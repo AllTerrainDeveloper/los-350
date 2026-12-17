@@ -31,12 +31,17 @@ if(!$trusted){
 }
 require_once __DIR__.'/../app/Etiquetas.php';
 require_once __DIR__.'/../app/Verificacion.php';
+require_once __DIR__.'/../app/Partidos.php';
+require_once __DIR__.'/../app/Patrimonio.php';
+require_once __DIR__.'/../app/Fuentes.php';
 $db=new PDO('sqlite:'.__DIR__.'/../datos/prensa.sqlite');
 $db->exec('CREATE TABLE IF NOT EXISTS noticias(id TEXT PRIMARY KEY,url TEXT UNIQUE,fecha TEXT,articulo TEXT,publicada INTEGER);
 CREATE TABLE IF NOT EXISTS etiquetas(id TEXT,clave TEXT,etiqueta TEXT,PRIMARY KEY(id,clave));
 CREATE INDEX IF NOT EXISTS concepto ON etiquetas(clave);');
 App\Verificacion::instalar($db);
+App\Patrimonio::instalar($db);
 $db->beginTransaction();
+if(!$trusted)App\Patrimonio::recibir($db,$batch,$data);
 if(!$trusted && !empty($data['rastreo']['datos'])){
     foreach($batch['pendientes']??[] as $pending)
         $db->prepare('UPDATE preguntas SET consultada=? WHERE id=?')->execute([$day.$data['turno'],$pending['id']]);
@@ -54,7 +59,8 @@ foreach($data['analisis'] as $item){
     $publish=$trusted;
     if(!$trusted){
         $db->prepare('INSERT OR IGNORE INTO revisiones VALUES(?,?,?)')->execute([$id,$day.'-'.$data['turno'],json_encode($a,JSON_THROW_ON_ERROR)]);
-        $public=App\Verificacion::publicar($a,$day);
+        if(!empty($a['patrimonio_privado']))continue;
+        $public=App\Verificacion::publicar($a,$day,$batch);
         if($old && (!$public || !empty(json_decode($old,true)['afirmaciones'])))continue;
         if($public){
             $a=$public;

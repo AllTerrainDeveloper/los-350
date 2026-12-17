@@ -24,3 +24,37 @@ Las pruebas de seguimiento se ejecutan con `php tests/seguimiento.php`. Para com
 Ejecuta `python3 bin/auditar-prensa.py ruta/lote-12.json ruta/revision-12.json` sobre las copias privadas del mismo turno. El informe cuenta acciones de búsqueda, aperturas con la URL literal, consultas que mencionan el BOE y afirmaciones con evidencia contraria. La apertura registrada acredita el intento. La lectura completa es una valoración del agente. Una búsqueda del BOE tampoco garantiza que el documento respalde la afirmación.
 
 Los agentes de medios accesibles usan la búsqueda web integrada de Codex. Las pistas de medios restringidos se contrastan mediante una búsqueda conjunta de cobertura independiente en otros medios registrados. Python extrae las fechas, coordina la selección y asigna un verificador a cada original seleccionado. PHP valida las entregas y guarda las fichas. El contrato de salida es un esquema JSON. Las funciones internas de la aplicación no están expuestas al modelo. El contraste favorable y contrario por afirmación lo realiza el mismo verificador. El editor de madrugada revisa la crónica.
+
+## Seguimiento por partido
+
+En ambos turnos, cada verificador recibe la skill de `bin/skills/seguimiento-partidos/SKILL.md` incorporada al mensaje por `prensa.check`. La herramienta `party_catalog` obtiene del lote las candidaturas, sus grupos y los acuerdos con documento y votación. La búsqueda web y el contraste del BOE siguen activos. El revisor de integridad recibe las pistas de expedientes de forma privada.
+
+Hostinger contrasta cada relación con el lote, el texto publicable y las fuentes de la misma afirmación. Las promesas nuevas aparecen sin evaluación. Los estados de cumplimiento y los expedientes sensibles requieren revisión. Las fichas anteriores sin clasificación mantienen la búsqueda por menciones. Para auditar las propuestas privadas antes del filtrado, ejecutar `python3 bin/auditar-prensa.py lote.json revision.json` con los archivos del mismo turno.
+
+## Registro inmobiliario
+
+Los dos turnos sincronizan las transcripciones disponibles por legislatura y código parlamentario. La versión cambia si cambia el contenido de la declaración. Las versiones anteriores se conservan en prensa.sqlite. Una partida puede agrupar varias viviendas, garajes o fincas. No se suman versiones, medios ni participaciones. Las viviendas de sociedades se mantienen separadas. Un dato ausente se conserva sin cifra.
+
+El verificador marca los artículos sobre bienes personales. Quedan fuera del índice automático y de la crónica. Si hay originales pertinentes de lectura completa en el intervalo, el revisor patrimonial consulta la declaración y sus correcciones. Sus propuestas son privadas. La fecha de referencia del recuento puede diferir de la fecha de publicación de la noticia.
+
+En el directorio privado del servidor, solo mediante consola administrativa:
+
+- `php bin/patrimonio.php sincronizar` crea o actualiza el registro desde los archivos existentes sin ejecutar agentes.
+- `php bin/patrimonio.php declaraciones` lista versiones actuales. `php bin/patrimonio.php pendientes` lista propuestas con la unidad, fecha de referencia, titularidad, cifra y pruebas.
+- `php bin/patrimonio.php revisar < acta.json` registra una revisión humana. El acta se conserva fuera del repositorio y del directorio público. Debe identificar el contraste por `id` o, para auditar sin noticia, la declaración vigente por `version`. Una propuesta admite `descartado`, `no comparable` o `revisado`. Solo el último estado publica el recuento.
+
+Ejemplo ficticio de estructura para una declaración con un único bien:
+
+```json
+{
+  "version": "identificador de la versión auditada",
+  "revision_manual": true,
+  "estado": "revisado",
+  "inventario_completo": true,
+  "elementos": [
+    {"clave":"B1","documento":"https://www.congreso.es/docbienes/ejemplo.pdf","pagina":2,"partida":1,"orden":1,"derecho":"parcial","vivienda":true}
+  ]
+}
+```
+
+Antes de aprobar, contrastar identidad, titularidad directa, fecha y unidad. Leer el documento completo y cotejarlo con fuentes independientes, rectificaciones y transmisiones a la fecha. Una noticia o la diferencia entre totales no acredita omisión. Si faltan pruebas, dejar pendiente. No incluir direcciones, familiares, referencias catastrales ni identificadores personales. Usar claves internas estables B1, B2, etc. Reunir pruebas del mismo bien antes de asignar claves. Una partida agrupada admite varios valores de orden si consta el desglose. Para cada bien consignar el derecho documentado (`plena`, `parcial`, `nuda propiedad`). No tratar un usufructo como propiedad. Cuando no hay bienes, exigir una prueba expresa mediante `cero_expreso` verdadero, la URL oficial en `prueba_cero` y `elementos` vacío. El inventario debe incluir todos los inmuebles directos, incluso cuando se contrastan solo viviendas. El recuento de cada revisión reemplaza la foto anterior a efectos comparativos y nunca se suma a ella. Un cambio de declaración requiere una nueva revisión.

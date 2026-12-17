@@ -10,7 +10,7 @@ with tempfile.TemporaryDirectory() as work:
     base = Path(work)
     for folder in ('bin', 'app'):
         (base / folder).mkdir()
-    for file in ('bin/indexar.php', 'app/Etiquetas.php', 'app/Cronica.php', 'app/Verificacion.php', 'app/Parte.php','app/Edicion.php'):
+    for file in ('bin/indexar.php', 'app/Etiquetas.php','app/Partidos.php','app/Patrimonio.php','app/Fuentes.php', 'app/Cronica.php', 'app/Verificacion.php', 'app/Parte.php','app/Edicion.php'):
         shutil.copy(root / file, base / file)
     day = '2026-12-15'
     dest = base / 'datos' / 'prensa' / day
@@ -45,3 +45,26 @@ with tempfile.TemporaryDirectory() as work:
         assert 'ejemplo reservado' not in public and json.loads(public)['reservadas']==1
         assert db.execute('SELECT count(*) FROM preguntas').fetchone()==(1,)
     print('Ambos turnos verificados. Publicación parcial y pregunta guardada.')
+    batch['personas']={'XV-1':['Ejemplo','PP','PP']}
+    (dest / 'lote-12.json').write_text(json.dumps(batch))
+    source='https://www.congreso.es/es/ejemplo'
+    valid=dict(sigla='PP',categoria='compromiso',expediente='',fuente=source)
+    article.update(original='https://elpais.com/espana/compromiso',afirmaciones=[
+        dict(revision='publicable',afirmacion='El PP anunció una propuesta.',tipo='declaración',
+             estado='respaldada',razon='Consta en el documento.',
+             fuentes_a_favor=[dict(url=source,respaldo='Anuncio registrado.',fecha=day)],
+             partidos=[valid,dict(valid,sigla='PSOE'),dict(valid,categoria='integridad')])])
+    file.write_text(json.dumps(report))
+    subprocess.run(command,cwd=dest,check=True)
+    with sqlite3.connect(base / 'datos' / 'prensa.sqlite') as db:
+        item=json.loads(db.execute('SELECT articulo FROM noticias WHERE publicada=1 AND url=?',(article['original'],)).fetchone()[0])
+        assert item['archivo_partidos']=='XV'
+        assert item['afirmaciones'][0]['partidos']==[dict(sigla='PP',tipo='compromiso',expediente='',fuente=source)]
+    print('Vínculo documentado indexado sin propuestas privadas.')
+    article.update(original='https://elpais.com/espana/patrimonio',patrimonio_privado=True)
+    file.write_text(json.dumps(report))
+    subprocess.run(command,cwd=dest,check=True)
+    with sqlite3.connect(base / 'datos' / 'prensa.sqlite') as db:
+        assert db.execute('SELECT count(*) FROM noticias WHERE url=?',(article['original'],)).fetchone()==(0,)
+        assert db.execute('SELECT count(*) FROM revisiones WHERE datos LIKE ?',('%patrimonio_privado%',)).fetchone()==(1,)
+    print('Noticia patrimonial reservada fuera del índice público.')

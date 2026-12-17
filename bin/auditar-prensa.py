@@ -27,6 +27,13 @@ def audit(batch,report):
         print(a['medio'],in_window(a.get('publicacion'),batch),opened,boe,len(claims),
               sum(bool(c.get('fuentes_en_contra')) for c in claims),sep=' | ')
 
+    print('Propuestas privadas por partido (antes de los filtros de publicación)')
+    from collections import Counter
+    totals=Counter((v['sigla'],v['categoria']) for entry in report['analisis']
+                   for claim in entry['datos'].get('afirmaciones',[]) for v in claim.get('partidos',[]))
+    for (party,category),count in sorted(totals.items()):
+        print(party,category,count,sep=' | ')
+
 if __name__=='__main__':
     if len(sys.argv)!=3:raise SystemExit('Uso: python3 bin/auditar-prensa.py lote.json revision.json')
     audit(*(json.loads(Path(arg).read_text()) for arg in sys.argv[1:]))
