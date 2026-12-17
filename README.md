@@ -10,6 +10,7 @@
   <a href="https://radiant-cyan-caterpillar-75.hostingersite.com/">Visitar la web</a> ·
   <a href="https://radiant-cyan-caterpillar-75.hostingersite.com/xv/investiga">Investigar</a> ·
   <a href="#si-no-estás-de-acuerdo">Proponer un cambio</a> ·
+  <a href="docs/diagramas.md">Diagramas de funcionamiento</a> ·
   <a href="docs/guia-tecnica.md">Guía técnica</a>
 </p>
 
