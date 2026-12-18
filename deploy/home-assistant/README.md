@@ -4,7 +4,7 @@ Este complemento local ejecuta el análisis de prensa en un Raspberry Pi ARM64. 
 
 ## Instalación
 
-Copiar `config.yaml`, `Dockerfile`, `runner.py`, `bin/prensa.py`, `bin/clasificador.py` y la carpeta `bin/skills` (como `skills`) a una carpeta propia de `/local_apps`. El contexto de construcción necesita dos archivos de la instalación que no se guardan en Git.
+Copiar `config.yaml`, `Dockerfile`, `runner.py`, `bin/prensa.py`, `bin/rastreador.py`, `bin/decisions.py`, `bin/clasificador.py` y la carpeta `bin/skills` (como `skills`) a una carpeta propia de `/local_apps`. El contexto de construcción necesita dos archivos de la instalación que no se guardan en Git.
 
 - `conexion.json` incluye `DEPLOY_HOST`, `DEPLOY_PORT`, `DEPLOY_USER`, `DEPLOY_APP_DIR` y `DEPLOY_SSH_KEY`. Para la clave del complemento se usa la ruta `/data/.ssh/los350`.
 - `known_hosts` contiene las claves públicas del servidor SSH de Hostinger verificadas previamente.

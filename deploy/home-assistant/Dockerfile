@@ -12,7 +12,7 @@ RUN curl -fsSL --retry 3 https://github.com/openai/codex/releases/download/rust-
  && rm -f /tmp/code-mode.tar.gz /tmp/codex-code-mode-host-aarch64-unknown-linux-musl
 ENV HOME=/data
 WORKDIR /data
-COPY prensa.py clasificador.py decisions.py runner.py conexion.json known_hosts /opt/los350/
+COPY prensa.py rastreador.py clasificador.py decisions.py runner.py conexion.json known_hosts /opt/los350/
 COPY skills/seguimiento-partidos/SKILL.md /opt/los350/skills/seguimiento-partidos/SKILL.md
 COPY skills/clasificador-editorial/SKILL.md /opt/los350/skills/clasificador-editorial/SKILL.md
 CMD ["python3", "/opt/los350/runner.py"]
