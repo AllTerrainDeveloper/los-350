@@ -49,35 +49,53 @@ def launch():
         '--disable-background-networking','--disable-extensions','--disable-sync','--no-first-run',
         '--window-size=1280,960','--lang=es-ES','about:blank'])
 
-# Contexto aislado del JavaScript del editor. No pulsar botones, aceptar avisos ni alterar el DOM.
-VISIBLE=r"""(() => {
- const visible=e=>e.checkVisibility({opacityProperty:true,visibilityProperty:true}) &&
-   e.getClientRects().length && !e.closest('[hidden],[aria-hidden=true],template,nav,aside,footer,form,[inert]');
- const blocked=[...document.querySelectorAll('dialog[open],[aria-modal=true],[class*=paywall i],[id*=paywall i],[class*=subscriber-only i]')].some(visible);
- if(blocked)return {estado:'barrera visible'};
- const choices=[...document.querySelectorAll('[itemprop=articleBody],.tno-single-content,article,[class*=article-body],[class*=article__body],[class*=article-content],[class*=entry-content],[class*=noticia-texto],main')];
- const rows=choices.filter(visible).map(root=>{
-   const ps=[...root.querySelectorAll('p')].filter(e=>visible(e)&&
-     !e.closest('header,figure,[class*=comment i],[class*=comentario i],[class*=related i],[class*=newsletter i],[class*=advert i]'));
-   const parts=ps.map(p=>p.innerText.trim()).filter(Boolean);
-   const text=parts.join('\n');
-   const end=ps.at(-1);
-   let clipped=false;
-   for(let p=end;p;p=p.parentElement){
-     const s=getComputedStyle(p);
-     if((['hidden','clip'].includes(s.overflowY)&&p.scrollHeight>p.clientHeight+3)||
-       (s.webkitLineClamp!=='none'&&p.scrollHeight>p.clientHeight+3))clipped=true;
-     if(p===root)break;
+# Interacción mínima: solo rechazo explícito en un aviso de cookies visible.
+COOKIES=r"""(() => {
+ const shown=e=>e.checkVisibility({opacityProperty:true,visibilityProperty:true})&&e.getClientRects().length;
+ for(const panel of document.querySelectorAll('dialog[open],[aria-modal=true],[role=dialog],#onetrust-banner-sdk,[id*=cookie i],[class*=cookie-banner i]')){
+   if(!shown(panel)||!/(cookies|galletas)/i.test(panel.innerText)||/suscri|abonado|pago|inicia sesi/i.test(panel.innerText))continue;
+   for(const b of panel.querySelectorAll('button')){
+     if(!shown(b)||b.disabled||b.form||!/^((rechazar|denegar) (todas( las cookies)?|todo|las opcionales)|solo (necesarias|esenciales))$/i.test(b.innerText.trim()))continue;
+     b.click();return true;
    }
-   return {text,parrafos:parts.length,clipped,contenedor:root.tagName,
-           especifico:!root.matches('main,article')};
- }).filter(x=>x.text.length>=300&&x.parrafos>=2);
- rows.sort((a,b)=>Number(b.especifico)-Number(a.especifico)||b.text.length-a.text.length);
- const r=rows[0];
- if(!r)return {estado:'sin cuerpo visible'};
- if(r.clipped||r.text.length>32000||/solo para suscriptores|suscr[ií]bete para (seguir|continuar)|inicia sesi[oó]n para leer/i.test(r.text))
+ }
+ return false;
+})()"""
+
+VISIBLE=r"""(() => {
+ const shown=e=>e.checkVisibility({opacityProperty:true,visibilityProperty:true})&&e.getClientRects().length;
+ const visible=e=>shown(e)&&!e.closest('[hidden],[aria-hidden=true],template,nav,aside,footer,form,[inert]');
+ const blocked=[...document.querySelectorAll('dialog[open],[aria-modal=true],[class*=paywall i],[id*=paywall i],[class*=subscriber-only i],#onetrust-banner-sdk,[class*=cookie-banner i]')].some(shown);
+ if(blocked)return {estado:'barrera visible'};
+ const exact='.tno-general-single__article__main__content.tno-single-content';
+ const selectors=[exact,'[itemprop=articleBody]','.tno-single-content','[class*=article-body]','[class*=article__body]','[class*=article-content]','[class*=entry-content]','[class*=noticia-texto]','article','main'];
+ const roots=[...document.querySelectorAll(selectors.join(','))];
+ const rows=roots.filter(visible).map(root=>{
+   const selector=selectors.find(x=>root.matches(x));
+   const blocks=[...root.querySelectorAll('p,h2,h3,blockquote,li')].filter(e=>
+     !e.closest('header,figure,[class*=comment i],[class*=comentario i],[class*=related i],[class*=newsletter i],[class*=advert i],aside,nav,footer,form')&&
+     !e.querySelector('p,h2,h3,li'));
+   const parts=blocks.filter(visible).map(p=>p.innerText.trim()).filter(Boolean);
+   const text=parts.join('\n');
+   let clipped=false;
+   for(let p=root;p;p=p.parentElement){
+     const s=getComputedStyle(p);
+     if((['hidden','clip'].includes(s.overflowY)||s.webkitLineClamp!=='none')&&p.scrollHeight>p.clientHeight+3)clipped=true;
+     if(p.matches('article,main,body'))break;
+   }
+   const omitidos=blocks.filter(e=>!shown(e)&&e.textContent.trim().length>80).length;
+   return {text,parrafos:parts.length,clipped,contenedor:selector,omitidos,
+           especifico:!root.matches('main,article'),exacto:selector===exact};
+ });
+ rows.sort((a,b)=>Number(b.exacto)-Number(a.exacto)||Number(b.especifico)-Number(a.especifico)||b.text.length-a.text.length);
+ const r=rows.find(x=>x.exacto||x.text.length>=200);
+ if(!r||!r.text)return {estado:'sin cuerpo visible'};
+ if(r.clipped||r.text.length>32000||/solo para suscriptores|suscr[ií]bete para (seguir|continuar)|inicia sesi[oó]n para leer|continuar leyendo|desbloquea el artículo/i.test(r.text))
    return {estado:'contenido limitado'};
- return {...r,estado:'visible'};
+ const canonical=document.querySelector('link[rel=canonical]')?.href;
+ const identidad=canonical?canonical.split(/[?#]/)[0].replace(/\/$/,'')===location.href.split(/[?#]/)[0].replace(/\/$/,''):null;
+ return {...r,estado:'visible',identidad,titulo:document.querySelector('h1')?.innerText.trim().slice(0,320)||'',
+   cierre:/[.!?…][»”"')\]]*$/.test(r.text)};
 })()"""
 
 class Pipe:
@@ -152,8 +170,15 @@ class Pipe:
         frame=self.call('Page.getFrameTree')['frameTree']['frame']
         if frame['url']!=url:return {'estado':'otra navegación'}
         world=self.call('Page.createIsolatedWorld',frameId=frame['id'],worldName='lectura')
-        result=self.call('Runtime.evaluate',expression=VISIBLE,contextId=world['executionContextId'],returnByValue=True)
-        visible=result['result']['value']
+        def evaluate(expression):
+            return self.call('Runtime.evaluate',expression=expression,contextId=world['executionContextId'],returnByValue=True)['result']['value']
+        rejected=evaluate(COOKIES)
+        if rejected:time.sleep(0.6)
+        visible=evaluate(VISIBLE)
+        time.sleep(0.5)
+        again=evaluate(VISIBLE)
+        if visible!=again:return {'estado':'DOM inestable'}
+        visible['rechazo_cookies']=rejected
         visible['cargados']=len(served)
         return visible
 
@@ -170,11 +195,12 @@ def render(url,html,assets):
                 except ProcessLookupError:pass
 
 def smoke():
-    html='<link rel="stylesheet" href="/prueba.css"><article><p class="oculto">OCULTO</p><p>' + 'Visible. '*45 + '</p><script src="/prueba.js"></script></article>'
+    html='<link rel="stylesheet" href="/prueba.css"><dialog open>Cookies<button onclick="this.parentNode.close()">Rechazar todas</button></dialog><article class="tno-general-single__article__main__content tno-single-content"><p class="oculto">OCULTO</p><p>' + 'Visible. '*45 + '</p><script src="/prueba.js"></script></article>'
     assets={'https://prueba.invalid/prueba.css':'.oculto{display:none}',
             'https://prueba.invalid/prueba.js':"""setTimeout(()=>document.querySelector('article').appendChild(document.createElement('p')).innerText='Dinámico.',100)"""}
     result=render('https://prueba.invalid/noticia',html,assets)
     if 'Dinámico.' not in result.get('text','') or 'OCULTO' in result['text']:raise RuntimeError('Prueba DOM')
-    return 'Chromium: CSS, JavaScript, DOM visible y aislamiento verificados'
+    if not result.get('exacto') or not result.get('rechazo_cookies'):raise RuntimeError('Selector y cookies')
+    return 'Chromium: DOM, selector, rechazo de cookies y aislamiento verificados'
 
 if __name__=='__main__' and sys.argv[1:]==['--launch']:launch()

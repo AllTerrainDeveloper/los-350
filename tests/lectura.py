@@ -20,6 +20,17 @@ class Lectura(unittest.TestCase):
                      self.meta.replace('18:36:02','12:00:03'),self.meta.replace('published_time','modified_time')):
             with self.assertRaises(ValueError):p.publication_date(html,self.batch)
 
+    def test_publico(self):
+        article='{"datePublished":"2026-12-18T12:41:05+0100"}'
+        meta='<meta property="article:published_time" content="2026-12-18T12:41:05Z">'
+        clock='<time datetime="2026-12-18T12:41:05+02:00"><span>18/12/2026 12:41</span></time>'
+        html=article+meta+clock
+        self.assertEqual(p.publication_date(html,self.batch,'publico.es'),'2026-12-18T12:41:05+01:00')
+        for other in (article+meta,html.replace('12:41</span>','12:42</span>'),html.replace('+0100','+0200'),
+                      html.replace('05Z','06Z'),html.replace('12:41','11:41')):
+            with self.assertRaises(ValueError):p.publication_date(other,self.batch,'publico.es')
+        with self.assertRaises(ValueError):p.publication_date(html,self.batch,'otro.es')
+
     @patch.object(p,'fetch_page',return_value='contenido')
     def test_recursos(self,get):
         html="""<link rel="stylesheet" href="/main.css?ver=1">
@@ -71,6 +82,7 @@ class Lectura(unittest.TestCase):
         self.assertEqual(len(r['analisis']),1)
         self.assertEqual(r['intentos_verificacion'][0]['chromium']['estado'],'visible')
         self.assertNotIn('Párrafos de prueba',str(r))
+        self.assertEqual(sum(call.kwargs.get('stage')=='verificacion' for call in agent.call_args_list),1)
         self.assertEqual(get.call_count,1)
         render.assert_called_once()
 

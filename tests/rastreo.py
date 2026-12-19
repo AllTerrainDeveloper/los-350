@@ -17,6 +17,7 @@ class Rastreo(unittest.TestCase):
     def test_fuentes(self,run,sleep,execute):
         pages={'robots.txt':'User-agent: *\nDisallow: /privado\nCrawl-delay: 5\nSitemap: '+self.base+'news.xml',
           '':'<a href="/espana/">España</a><link type="application/rss+xml" href="/rss"><a href="https://otro.es/hoy">Congreso aprueba ley de vivienda</a>',
+          'ultimas-noticias/':'<a href="/ley">Congreso aprueba ley de vivienda</a>',
           'espana/':'<a href="/20261217/ayer">Gobierno anuncia reforma anterior</a><a href="/ley">Congreso aprueba ley de vivienda</a><a href="/privado">Congreso aprueba ley de vivienda</a>',
           'rss':'<rss><item><title>Congreso aprueba ley de vivienda</title><link>/ley</link></item></rss>',
           'news.xml':'<urlset xmlns:n="urn:news"><url><loc>/otra</loc><n:news><n:title>Gobierno anuncia reforma fiscal</n:title><n:publication_date>2026-12-18T11:00:02Z</n:publication_date></n:news></url></urlset>',
@@ -29,6 +30,7 @@ class Rastreo(unittest.TestCase):
         r=p.process(self.batch,rastrear=True)
         stats=r['medios']['theobjective.com']['rastreo']
         self.assertNotIn(self.base+'20261217/ayer',stats['urls'])
+        self.assertEqual(stats['fuentes'][self.base+'ultimas-noticias/'],'ok')
         self.assertFalse(pages)
         self.assertEqual((stats['validas'],stats['abiertas'],stats['descartadas']),(1,2,2))
         self.assertEqual(stats['urls'][self.base+'privado'],'robots.txt')

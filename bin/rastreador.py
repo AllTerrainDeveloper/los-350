@@ -113,6 +113,11 @@ def discover(host,batch,clues,access,fetch,politics,in_window,keywords,stats):
         if url and re.fullmatch(r'pol[ií]tica|españa|nacional|política nacional|gobierno|congreso',title,re.I):
             sections.append((0 if 'pol' in title.lower() else 1,url))
         add(url,title)
+    if host=='theobjective.com':
+        latest=base+'ultimas-noticias/'
+        page=Links()
+        page.feed(get(latest))
+        for href,title in page.links.items():add(same(latest,href),title)
     if sections:
         section=min(sections)[1]
         page=Links()

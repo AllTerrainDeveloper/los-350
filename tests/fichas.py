@@ -1,3 +1,4 @@
+from html import unescape
 import re
 import sys
 from urllib.request import urlopen
@@ -13,7 +14,10 @@ chart=pending=related=0
 for link in links:
     html=page(link)
     assert 'Leer el original' in html and '04 / SEGUIMIENTO' in html
-    assert 'busquedas' not in html and 'riesgos' not in html
+    # «Evaluación de riesgos» es prosa válida. Rechazar claves, atributos y volcados.
+    decoded=unescape(html)
+    assert 'busquedas' not in decoded
+    assert not re.search(r"""(?:["'\[>]\s*riesgos\s*["'\]<]|\briesgos\s*(?::|=>|=)|data-riesgos\b)""",decoded,re.I),link
     chart+=int('<rect width=' in html)
     pending+=int('<strong>Abierta</strong>' in html)
     related+=int('Posible relación' in html)

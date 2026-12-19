@@ -25,8 +25,8 @@ Cada turno compara los originales con la selección de Sol, sin revelar a Sol la
 
 Para evaluar varios turnos, ejecutar `python3 bin/evaluar-luna.py datos/prensa/AAAA-MM-DD/revision*.json` con las revisiones privadas de los días correspondientes. Revisar los desacuerdos y una muestra de coincidencias, en especial patrimonio, integridad y compromisos. Sol y los verificadores dan referencias parciales. Sin etiquetas revisadas manualmente no se puede inferir la precisión real de Luna ni medir todos los falsos negativos. La activación de decisiones automáticas requiere una modificación posterior.
 
-## Segunda lectura con Chromium
+## Lectura del DOM con Chromium
 
-La imagen incluye chromium-headless-shell, libseccomp y tini. El arranque prueba un documento sintético con un párrafo dinámico y otro oculto por CSS. Comprobar el resultado de Chromium en el registro. Esta prueba no abre sitios ni utiliza IA.
+La imagen incluye chromium-headless-shell, libseccomp y tini. El arranque prueba un documento sintético con un párrafo dinámico, otro oculto por CSS, el selector específico de The Objective y un aviso de cookies con opción de rechazo. Comprobar el resultado de Chromium en el registro. Esta prueba no abre sitios ni utiliza IA.
 
 El navegador usa un UID dedicado, sin grupos adicionales, entorno mínimo y directorio temporal por lectura. El aislamiento de Chromium por espacios de nombres está desactivado dentro del complemento protegido. En su lugar el proceso instala antes de ejecutar Chromium un filtro seccomp heredable que bloquea sockets de red, conexiones y operaciones privilegiadas. Si falla el filtro o se detectan credenciales accesibles, se interrumpe el lector. El directorio privado de datos solo permite acceso al usuario principal. La comunicación se hace por tuberías, sin puerto de depuración. Se procesa una página a la vez. Tini recoge procesos huérfanos.
