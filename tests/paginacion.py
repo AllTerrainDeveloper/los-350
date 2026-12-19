@@ -1,0 +1,103 @@
+"""Listas sintéticas, sin llamadas a los medios ni a los agentes."""
+import sys
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'bin'))
+import rastreador as r
+import prensa
+
+def card(link,stamp='',title='El Congreso aprueba una ley de vivienda'):
+    return f'<article><a href="{link}">{title}</a><time datetime="{stamp}">12:00</time></article>'
+
+def next_page(url):
+    return f'<link rel="next" href="{url}">'
+
+class Paginacion(unittest.TestCase):
+    def setUp(self):
+        self.batch=dict(desde='2026-12-18T12:00:03+01:00',corte='2026-12-19T03:00:01+01:00')
+        self.called=[]
+        self.found={}
+        self.stats={}
+
+    def walk(self,host,pages):
+        base='https://'+('www.' if host in r.WWW else '')+host+'/'
+        def get(url):
+            self.assertTrue(url.startswith(base))
+            path=url[len(base):]
+            self.called.append(path)
+            return pages[path]
+        r.walk_latest(host,base+r.LATEST[host],self.batch,get,self.found.__setitem__,self.stats)
+        return self.stats['ultimas']
+
+    def test_todas_las_fuentes_permitidas(self):
+        news=prensa.CRONICA_HOSTS-{'congreso.es','boe.es','lamoncloa.gob.es'}-prensa.RESTRICTED
+        self.assertEqual(news,set(r.LATEST)|set(r.LATEST_FEED))
+
+    def test_hora_corte_y_fijada(self):
+        pages={'noticias/':card('/anterior',self.batch['desde'])+card('/nueva',self.batch['corte'])+next_page('/noticias/p2/'),
+               'noticias/p2/':card('/justo','2026-12-18T12:00:04')+next_page('/noticias/p3/'),
+               'noticias/p3/':card('/vieja','2026-12-18T11:00:03Z')+next_page('/noticias/p4/')}
+        info=self.walk('europapress.es',pages)
+        self.assertEqual(info['fin'],'corte alcanzado')
+        self.assertEqual(info['paginas'],3)
+        self.assertEqual(set(self.found),{'https://www.europapress.es/nueva','https://www.europapress.es/justo'})
+
+    def test_dia_completo_y_barra_lateral(self):
+        pages={f'ultimas-noticias/{suffix}':card(f'/espana/2026-12-{day}/ley/')+
+               next_page(f'/ultimas-noticias/page/{n+1}/')+'<aside class="tno-general__sidebar">'+card('/siempre')+'</aside>'
+               for n,(suffix,day) in enumerate([('',19),('page/2/',18),('page/3/',17)],1)}
+        info=self.walk('theobjective.com',pages)
+        self.assertEqual(info['fin'],'corte alcanzado')
+        self.assertEqual(len(self.found),2)
+
+    def test_archivo_diario(self):
+        pages={'ultimas-noticias/':card('/hoy'),
+               'archivos/2026/12/19/':card('/hoy')+'<a href="https://okdiario.com/archivos/2026/12/2/">Siguiente</a>',
+               'archivos/2026/12/19/2/':card('/ayer2'),
+               'archivos/2026/12/18/':card('/ayer')+'<a href="/archivos/2026/12/18/2/">2</a>',
+               'archivos/2026/12/18/2/':card('/mas')}
+        info=self.walk('okdiario.com',pages)
+        self.assertEqual(self.called,list(pages))
+        self.assertEqual(info['enlaces'],4)
+        self.assertEqual(info['fin'],'días del intervalo recorridos')
+
+    def test_consulta_y_bucle(self):
+        pages={'ultimas-noticias':card('/nueva')+next_page('?page=2'),
+               'ultimas-noticias?page=2':card('/nueva')+next_page('?page=3')}
+        self.assertEqual(self.walk('publico.es',pages)['fin'],'página repetida')
+
+    def test_archivo_incompleto_no_oculta_ayer(self):
+        pages={'ultimas-noticias/':card('/hoy'),'archivos/2026/12/19/':'',
+               'archivos/2026/12/18/':card('/ayer')}
+        self.stats['fuentes']={'https://okdiario.com/archivos/2026/12/19/':'HTTP 404'}
+        info=self.walk('okdiario.com',pages)
+        self.assertIn('https://okdiario.com/ayer',self.found)
+        self.assertEqual(info['archivos']['2026-12-19'],'HTTP 404')
+        self.assertEqual(info['fin'],'archivo incompleto')
+
+    def test_una_fecha_desconocida_obliga_a_continuar(self):
+        pages={'noticias/':card('/vieja',self.batch['desde'])+card('/sin-fecha')+next_page('/noticias/p2/'),
+               'noticias/p2/':card('/nueva',self.batch['corte'])}
+        self.assertEqual(self.walk('europapress.es',pages)['paginas'],2)
+        self.assertIn('https://www.europapress.es/nueva',self.found)
+
+    def test_sin_escapes(self):
+        links=['//www.publico.es.invalid/ultimas-noticias/2','http://www.publico.es/ultimas-noticias/2',
+               'https://otro@www.publico.es/ultimas-noticias/2','/admin/2','?page=2&extra=1',
+               '/ultimas-noticias/4','/ultimas-noticias/2#pie']
+        pages={'ultimas-noticias':card('/nueva')+''.join(map(next_page,links))}
+        self.assertEqual(self.walk('publico.es',pages)['fin'],'sin siguiente pública')
+
+    def test_no_perder_titular_por_fecha(self):
+        title='Nuevas medidas en el Consejo de Ministros'
+        html=card('/nueva',title=title).replace('</article>','<a href="/nueva">19/12</a></article>')
+        self.walk('publico.es',{'ultimas-noticias':html})
+        self.assertEqual(self.found['https://www.publico.es/nueva'],title)
+
+    @patch.object(r,'MAX_PAGES',1)
+    def test_limite(self):
+        pages={'alminuto':card('/una')+next_page('/alminuto/2')}
+        self.assertEqual(self.walk('lavanguardia.com',pages)['fin'],'límite de páginas')
+
+if __name__=='__main__':unittest.main()

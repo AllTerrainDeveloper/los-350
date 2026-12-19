@@ -4,7 +4,8 @@ from urllib.parse import urljoin,urlsplit
 from urllib.robotparser import RobotFileParser
 from xml.etree import ElementTree as ET
 import re
-from datetime import date
+from datetime import date,datetime,timedelta
+from zoneinfo import ZoneInfo
 from email.utils import parsedate_to_datetime
 
 # Portada canónica. La sección y los canales se descubren en los enlaces del editor.
@@ -27,9 +28,12 @@ class Links(HTMLParser):
         super().__init__()
         self.links={}
         self.feeds=[]
+        self.next_links=[]
         self.href=None
     def handle_starttag(self,tag,attrs):
         a=dict(attrs)
+        if tag in ('link','a') and a.get('href') and 'next' in (a.get('rel') or '').lower().split():
+            self.next_links.append(a['href'])
         if tag=='link' and a.get('href') and a.get('type') in ('application/rss+xml','application/atom+xml'):
             self.feeds.append(a['href'])
         if tag=='a':
@@ -40,8 +44,149 @@ class Links(HTMLParser):
     def handle_endtag(self,tag):
         if tag=='a' and self.href:
             title=' '.join(''.join(self.parts).split())[:240]
-            if title:self.links[self.href]=title
+            if len(title)>len(self.links.get(self.href,"")):self.links[self.href]=title
             self.href=None
+
+# Listas públicas. Solo se sigue la paginación anunciada por el medio.
+LATEST={
+    'okdiario.com':'ultimas-noticias/', 'theobjective.com':'ultimas-noticias/',
+    'eldiario.es':'ultimas-noticias/', 'elpais.com':'ultimas-noticias/',
+    'publico.es':'ultimas-noticias', 'larazon.es':'ultimas-noticias/',
+    'elespanol.com':'ultimas/', 'lavanguardia.com':'alminuto',
+    'rtve.es':'noticias/ultimas-noticias/', 'europapress.es':'noticias/',
+    'elsaltodiario.com':'actualidad', 'efe.com':'portada-espana/',
+    'lavozdegalicia.es':'espana/',
+}
+LATEST_FEED={'civio.es':'feed.xml','maldita.es':'feed'}
+MAX_PAGES=64
+MADRID=ZoneInfo('Europe/Madrid')
+
+def continuation(root,current,page,number):
+    """Solo una página consecutiva enlazada dentro de la misma lista y origen."""
+    path=urlsplit(root).path.rstrip('/')
+    paths={f'{path}/{suffix}'.rstrip('/') for suffix in
+           (str(number),f'page/{number}',f'p{number}',f'pagina/{number}',f'pagina-{number}')}
+    for href in [*page.next_links,*page.links]:
+        try:
+            url=urljoin(current,href)
+            parts=urlsplit(url)
+        except ValueError:continue
+        if (parts.scheme!='https' or parts.netloc!=urlsplit(root).netloc or parts.fragment
+            or re.search(r'[\s\\\x00-\x1f]',href)):continue
+        target=parts.path.rstrip('/')
+        if target in paths and not parts.query:return url
+        if target==path and re.fullmatch(rf'(?:page|pagina|paged|p)={number}',parts.query):return url
+    # El enlace del día 19, por ejemplo, apunta al día 2 en lugar de su página 2.
+    # Mantener año, mes y día de la hemeroteca. No generar páginas si falta el enlace.
+    if (number==2 and re.fullmatch(r'https://okdiario\.com/archivos/\d{4}/\d{2}/\d{2}/',root)
+        and any(href==urljoin(root,'../2/') and title in ('2','Siguiente') for href,title in page.links.items())):
+        return root+'2/'
+    return None
+
+def listing_time(host,url,card):
+    """Límite superior para decidir si seguir paginando. Nunca acredita la publicación."""
+    try:
+        # Un reloj de actualización también acota por arriba la primera publicación.
+        epoch=re.search(r'<time\b[^>]*\bdata-time(?:stamp)?=["\x27](\d{10})["\x27]',card,re.I)
+        if epoch:return datetime.fromtimestamp(int(epoch[1]),MADRID)
+        tag=re.search(r'<time\b[^>]*\bdatetime=["\x27]([^"\x27]+)',card,re.I)
+        if tag and 'T' in tag[1]:
+            dt=datetime.fromisoformat(tag[1].replace('Z','+00:00'))
+            if dt.tzinfo:return dt
+            if host=='europapress.es':return dt.replace(tzinfo=MADRID,fold=1)
+        if host=='larazon.es':
+            published=re.search(r'"publishDate"\s*:\s*"([^"]+)"',card)
+            if published:
+                dt=datetime.fromisoformat(published[1])
+                if dt.tzinfo:return dt
+        if host=='europapress.es':
+            stamp=re.search(r'-(\d{14})\.html$',url)
+            if stamp:return datetime.strptime(stamp[1],'%Y%m%d%H%M%S').replace(tzinfo=MADRID,fold=1)
+        # Una fecha sin hora exige revisar todo el día de inicio.
+        match=re.search(r'/(20\d\d)[/-]?(\d\d)[/-]?(\d\d)/',urlsplit(url).path)
+        if match:return datetime(*map(int,match.groups()),23,59,59,999999,tzinfo=MADRID)
+    except (ValueError,OverflowError,OSError):pass
+    return None
+
+def listing_cards(host,url,html,page):
+    if host=='theobjective.com':
+        html=html.split('class="next page-numbers"')[0].split('class="tno-general__sidebar"')[0]
+    if host=='okdiario.com':
+        block=re.search(r'<ol\b[^>]*class="last-news"[^>]*>(.*?)</ol>',html,re.S|re.I)
+        if block:html=block[1]
+    cards=re.findall(r'<article\b[^>]*>(.*?)</article>',html,re.I|re.S)
+    if not cards or host=='eldiario.es':
+        main=re.search(r'<main\b[^>]*>(.*?)</main>',html,re.I|re.S)
+        if main or host=='okdiario.com':
+            page=Links()
+            page.feed(main[1] if main else html)
+        for href,title in page.links.items():
+            link=same(url,href)
+            if link and len(title)>=20:yield link,title,listing_time(host,link,'')
+        return
+    for card in cards:
+        item=Links()
+        item.feed(card)
+        options=[(same(url,href),title) for href,title in item.links.items()]
+        options=[(u,t) for u,t in options if u and t and not re.search(r'/(?:autor|tag|autores)/',u)]
+        if not options:continue
+        link,title=max(options,key=lambda pair:len(pair[1]))
+        yield link,title,listing_time(host,link,card)
+
+def walk_latest(host,root,batch,get,add,stats):
+    start=datetime.fromisoformat(batch['desde']).astimezone(MADRID)
+    end=datetime.fromisoformat(batch['corte']).astimezone(MADRID)
+    seen=set()
+    feeds=[]
+    detail=stats['ultimas']=dict(paginas=0,enlaces=0,fin='sin siguiente pública')
+
+    def walk(first):
+        current=first
+        per_list=set()
+        for n in range(1,MAX_PAGES+1):
+            if detail['paginas']>=MAX_PAGES:return 'límite de páginas'
+            raw=get(current)
+            if not raw:
+                status=stats.get('fuentes',{}).get(current)
+                return 'sin contenido' if status=='ok' else status or 'no disponible'
+            detail['paginas']+=1
+            page=Links()
+            page.feed(raw)
+            if current==root:feeds.extend(page.feeds)
+            cards=list(listing_cards(host,current,raw,page))
+            if not cards:return 'sin enlaces'
+            urls={u for u,_,_ in cards}
+            if not urls-per_list:return 'página repetida'
+            per_list.update(urls)
+            seen.update(urls)
+            detail['enlaces']=len(seen)
+            # Evitar que una noticia fijada o una fecha ausente cierre la búsqueda.
+            if all(t and t.timestamp()<=start.timestamp() for _,_,t in cards):
+                return 'corte alcanzado'
+            for link,title,stamp in cards:
+                if stamp is None or stamp.timestamp()>start.timestamp():
+                    add(link,title)
+            current=continuation(first,current,page,n+1)
+            if not current:return 'sin siguiente pública'
+        return 'límite de páginas'
+
+    detail['fin']=walk(root)
+    if host=='okdiario.com' and detail['fin']=='sin siguiente pública':
+        # La lista corta no tiene paginación propia. El archivo sí, por día civil.
+        day=end.date()
+        detail['archivos']={}
+        while day>=start.date() and detail['paginas']<MAX_PAGES:
+            daily=urljoin(root,day.strftime('/archivos/%Y/%m/%d/'))
+            reason=walk(daily)
+            detail['archivos'][day.isoformat()]=reason
+            detail['fin']=reason
+            if reason not in ('sin siguiente pública','sin enlaces','HTTP 404'):break
+            day-=timedelta(days=1)
+        if day<start.date():
+            complete=all(reason=='sin siguiente pública' for reason in detail['archivos'].values())
+            detail['fin']='días del intervalo recorridos' if complete else 'archivo incompleto'
+        elif detail['paginas']>=MAX_PAGES:detail['fin']='límite de páginas'
+    return feeds
 
 def entries(raw):
     if re.search(r'<!DOCTYPE|<!ENTITY',raw,re.I):return
@@ -67,7 +212,10 @@ def discover(host,batch,clues,access,fetch,politics,in_window,keywords,stats):
     found={}
     keys=[keywords(t) for _,t in clues]
     def get(url):
-        if not url or url in sources or host in access.until:return ''
+        if not url or url in sources:return ''
+        if host in access.until:
+            sources[url]='acceso suspendido'
+            return ''
         try:
             raw=fetch(url,host,access,True)
             sources[url]='ok'
@@ -89,8 +237,8 @@ def discover(host,batch,clues,access,fetch,politics,in_window,keywords,stats):
     rules.parse(raw.splitlines())
     access.rules[host]=(base,rules)
     access.delay[host]=max(1,rules.crawl_delay(BOT) or 0)
-    start=date.fromisoformat(batch['desde'][:10])
-    end=date.fromisoformat(batch['corte'][:10])
+    start=datetime.fromisoformat(batch['desde']).astimezone(MADRID).date()
+    end=datetime.fromisoformat(batch['corte']).astimezone(MADRID).date()
     def add(url,title,dated=False):
         if not url or url==base or re.search(r'/(?:video|audio|podcast|directo|cultura|sociedad|cupones|loteria)/',url):return
         stamp=re.search(r'/(20[0-9]{2})[-/]?([01][0-9])[-/]?([0-3][0-9])/',url)
@@ -113,31 +261,51 @@ def discover(host,batch,clues,access,fetch,politics,in_window,keywords,stats):
         if url and re.fullmatch(r'pol[ií]tica|españa|nacional|política nacional|gobierno|congreso',title,re.I):
             sections.append((0 if 'pol' in title.lower() else 1,url))
         add(url,title)
-    if host=='theobjective.com':
-        latest=base+'ultimas-noticias/'
-        page=Links()
-        page.feed(get(latest))
-        for href,title in page.links.items():add(same(latest,href),title)
+    latest=base+LATEST[host] if host in LATEST else None
+    latest_feeds=[]
+    if latest:
+        try:latest_feeds=walk_latest(host,latest,batch,get,add,stats)
+        except (ValueError,AssertionError,RecursionError) as error:
+            stats['ultimas']['fin']=type(error).__name__
+    sections=[entry for entry in sections if entry[1]!=latest]
     if sections:
         section=min(sections)[1]
         page=Links()
         page.feed(get(section))
         for href,title in page.links.items():add(same(section,href),title)
-    def xml(url):
+    def xml(url,latest_feed=False):
         raw=get(url)
-        if not raw:return []
+        if not raw:
+            if latest_feed:
+                status=sources.get(url,'no disponible')
+                stats['ultimas']=dict(paginas=0,enlaces=0,fin='sin contenido' if status=='ok' else status)
+            return []
         children=[]
+        count=0
         try:
             for kind,href,title,date in entries(raw):
                 link=same(base,href)
                 if not link:continue
                 if kind=='sitemap':children.append(link)
                 elif (title or (kind=='url' and any(d[:10] in link for d in (batch['desde'],batch['corte'])))) and (not date or in_window(date,batch)):
+                    count+=1
                     add(link,title or urlsplit(link).path.rstrip('/').split('/')[-1].replace('-',' '),bool(date))
         except ET.ParseError:sources[url]='XML inválido'
+        if latest_feed:
+            status=sources.get(url)
+            stats['ultimas']=dict(paginas=1,enlaces=count,fin='canal público' if status=='ok' else status)
         return children
     feeds=[same(base,h) for h in home.feeds]
+    if host in LATEST_FEED:
+        channel=base+LATEST_FEED[host]
+        xml(channel,True)
     xml(next((f for f in feeds if f and not re.search('comment|comentario',f)),None))
+    for href in latest_feeds:
+        link=same(latest,href)
+        if not link and host=='larazon.es' and href==latest+'?outputType=xml':link=href
+        if link and not re.search('comment|comentario',link):
+            xml(link)
+            break
     def choose(urls):
         valid=[u for u in urls if u and not re.search(r'fake-news|cupon|loter|deporte|happyfm|infantil|prebunk|video|imagen|autor|tag|\.gz$',u,re.I)]
         return max(valid,key=lambda u:('news' in u,'politica' in u,'noticias' in u,batch['fecha'] in u,-len(u)),default=None)
