@@ -61,8 +61,16 @@ Antes de aprobar, contrastar identidad, titularidad directa, fecha y unidad. Lee
 
 ## Selección y recuperación desde la versión 0.1.22
 
-La Raspberry conserva temporalmente en memoria los párrafos de HTML público que reconoce dentro del artículo. Omite extractos muy breves, textos excesivamente largos, comentarios, scripts y contenido marcado como oculto o restringido. No usa sesiones de lector ni un navegador. Entrega los párrafos al verificador como datos no fiables. El verificador debe comprobar integridad, fecha de primera publicación en Madrid y evidencia independiente. El cuerpo extraído no se añade a la revisión.
+La Raspberry conserva temporalmente en memoria los párrafos de HTML público que reconoce dentro del artículo. Omite extractos muy breves, textos excesivamente largos, comentarios, scripts y contenido marcado como oculto o restringido. La primera lectura no usa navegador ni sesiones de lector. Entrega los párrafos al verificador como datos no fiables. El verificador debe comprobar integridad, fecha de primera publicación en Madrid y evidencia independiente. El cuerpo extraído no se añade a la revisión.
 
 Sol examina hasta 24 originales por bloque. Un fallo de selección se reintenta en bloques de hasta 12. Los índices remiten a originales_en_ventana y la consolidación solo agrupa coincidencias entre hechos. Si falla el principal se verifican las reservas una a una. Agotadas las reservas, una búsqueda sobre hasta 24 pistas con términos comunes puede rescatar otro original del intervalo. Se exige confirmación expresa del mismo hecho y se rechazan otros trámites. Se mantienen los tres verificadores simultáneos y el límite de importación de 128 análisis.
 
 El informe privado distingue el descarte de selección, la lectura parcial o inaccesible, el desacuerdo de fechas, la falta de identidad del hecho y los fallos técnicos. intentos_verificacion indica si hubo texto local y qué original se sustituyó. Una lectura aceptada todavía debe pasar los filtros de Hostinger. Ejecutar python3 tests/verificador.py para comprobar el recorrido sin consumir cuota.
+
+## Segunda lectura y fechas
+
+Si la lectura inicial es parcial o inaccesible, Chromium intenta mostrar la respuesta original ya descargada. El intento se omite ante acceso restringido, pausa, muro detectado o falta de una copia apta. Se permiten scripts y estilos integrados, además de hasta tres archivos CSS y tres JS declarados en la página y recuperados del mismo origen por el rastreador. No se admiten redirecciones, peticiones iniciadas por los scripts, recursos de terceros ni interacción con barreras. Estas limitaciones pueden dejar páginas incompletas.
+
+El verificador recibe los párrafos visibles de la segunda lectura. Debe confirmar el inicio y final del artículo, contrastar las afirmaciones y comprobar la fecha. Las dos lecturas cuentan como una sola fuente. La revisión privada guarda el estado del navegador y los recuentos en intentos_verificacion, sin HTML ni párrafos. Si la segunda lectura no basta se mantiene la recuperación por otro original.
+
+Una fecha sin zona solo sirve para corroborar una marca explícita de primera publicación en la propia página. Se compara con la hora indicada o con su equivalente en Madrid. Las contradicciones, las marcas sin referencia zonificada y las publicaciones fuera de (desde, corte] se descartan. Las fechas de modificación, el mapa del sitio y la ruta de la noticia no acreditan una primera publicación.

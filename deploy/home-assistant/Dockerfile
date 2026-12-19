@@ -10,9 +10,13 @@ RUN curl -fsSL --retry 3 https://github.com/openai/codex/releases/download/rust-
  && tar -xzf /tmp/code-mode.tar.gz -C /tmp \
  && install -m 755 "$(find /tmp -type f -name 'codex-code-mode-host*linux*musl' -print -quit)" /usr/local/bin/codex-code-mode-host \
  && rm -f /tmp/code-mode.tar.gz /tmp/codex-code-mode-host-aarch64-unknown-linux-musl
+RUN apk add --no-cache chromium-headless-shell libseccomp tini \
+ && adduser -D -H -u 17850 lector
 ENV HOME=/data
 WORKDIR /data
+COPY lector.py /opt/los350/
 COPY prensa.py rastreador.py clasificador.py decisions.py runner.py conexion.json known_hosts /opt/los350/
 COPY skills/seguimiento-partidos/SKILL.md /opt/los350/skills/seguimiento-partidos/SKILL.md
 COPY skills/clasificador-editorial/SKILL.md /opt/los350/skills/clasificador-editorial/SKILL.md
-CMD ["python3", "/opt/los350/runner.py"]
+RUN chmod 644 /opt/los350/lector.py && chmod 600 /opt/los350/conexion.json
+CMD ["/sbin/tini", "--", "python3", "/opt/los350/runner.py"]

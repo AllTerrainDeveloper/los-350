@@ -4,7 +4,7 @@ Este complemento local ejecuta el análisis de prensa en un Raspberry Pi ARM64. 
 
 ## Instalación
 
-Copiar `config.yaml`, `Dockerfile`, `runner.py`, `bin/prensa.py`, `bin/rastreador.py`, `bin/decisions.py`, `bin/clasificador.py` y la carpeta `bin/skills` (como `skills`) a una carpeta propia de `/local_apps`. El contexto de construcción necesita dos archivos de la instalación que no se guardan en Git.
+Copiar `config.yaml`, `Dockerfile`, `runner.py`, `bin/prensa.py`, `bin/rastreador.py`, `bin/lector.py`, `bin/decisions.py`, `bin/clasificador.py` y la carpeta `bin/skills` (como `skills`) a una carpeta propia de `/local_apps`. El contexto de construcción necesita dos archivos de la instalación que no se guardan en Git.
 
 - `conexion.json` incluye `DEPLOY_HOST`, `DEPLOY_PORT`, `DEPLOY_USER`, `DEPLOY_APP_DIR` y `DEPLOY_SSH_KEY`. Para la clave del complemento se usa la ruta `/data/.ssh/los350`.
 - `known_hosts` contiene las claves públicas del servidor SSH de Hostinger verificadas previamente.
@@ -24,3 +24,9 @@ El bloqueo no inicia el piloto de siete días. Una vez autorizado, solo en los t
 Cada turno compara los originales con la selección de Sol, sin revelar a Sol las etiquetas de Luna. Los id apuntan por posición a `originales_en_ventana`. La prueba registra tiempo, consumo, duplicados, dudas y diferencias de clasificación. Si Luna falla, quedan pistas sin evaluar. La revisión normal continúa. El informe queda en `luna_privado` dentro de la revisión privada. Si el envío superara el límite SSH, el informe se conserva en `/data/estado/EDICIÓN.luna.json`.
 
 Para evaluar varios turnos, ejecutar `python3 bin/evaluar-luna.py datos/prensa/AAAA-MM-DD/revision*.json` con las revisiones privadas de los días correspondientes. Revisar los desacuerdos y una muestra de coincidencias, en especial patrimonio, integridad y compromisos. Sol y los verificadores dan referencias parciales. Sin etiquetas revisadas manualmente no se puede inferir la precisión real de Luna ni medir todos los falsos negativos. La activación de decisiones automáticas requiere una modificación posterior.
+
+## Segunda lectura con Chromium
+
+La imagen incluye chromium-headless-shell, libseccomp y tini. El arranque prueba un documento sintético con un párrafo dinámico y otro oculto por CSS. Comprobar el resultado de Chromium en el registro. Esta prueba no abre sitios ni utiliza IA.
+
+El navegador usa un UID dedicado, sin grupos adicionales, entorno mínimo y directorio temporal por lectura. El aislamiento de Chromium por espacios de nombres está desactivado dentro del complemento protegido. En su lugar el proceso instala antes de ejecutar Chromium un filtro seccomp heredable que bloquea sockets de red, conexiones y operaciones privilegiadas. Si falla el filtro o se detectan credenciales accesibles, se interrumpe el lector. El directorio privado de datos solo permite acceso al usuario principal. La comunicación se hace por tuberías, sin puerto de depuración. Se procesa una página a la vez. Tini recoge procesos huérfanos.

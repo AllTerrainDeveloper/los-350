@@ -11,6 +11,12 @@ import prensa
 
 os.umask(0o077)
 data = Path('/data')
+data.chmod(0o700)
+try:
+    import lector
+    print(lector.smoke(),flush=True)
+except Exception as error:
+    print('Chromium: prueba fallida',type(error).__name__,str(error)[:80],flush=True)
 prensa.ROOT = data
 ssh = data / '.ssh'
 ssh.mkdir(mode=0o700, exist_ok=True)

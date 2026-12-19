@@ -145,6 +145,37 @@ def discover(host,batch,clues,access,fetch,politics,in_window,keywords,stats):
     stats['sin_abrir_por_limite']=max(0,len(found)-limit)
     return [(u,found[u][1]) for u in sorted(found,key=lambda u:-found[u][0])[:limit]]
 
+class StaticFiles(HTMLParser):
+    """Solo ficheros declarados por el editor. Nunca URLs generadas por el navegador."""
+    def __init__(self,url):
+        super().__init__()
+        self.url=url
+        self.styles=[]
+        self.scripts=[]
+
+    def handle_starttag(self,tag,attrs):
+        a=dict(attrs)
+        if tag=='link' and 'stylesheet' in (a.get('rel') or '').lower().split():
+            target,ext,href=self.styles,'.css',a.get('href')
+        elif tag=='script':
+            target,ext,href=self.scripts,'.js',a.get('src')
+        else:return
+        if not href or len(href)>500:return
+        try:
+            url=urljoin(self.url,href).split('#')[0]
+            u=urlsplit(url)
+        except ValueError:return
+        if u.scheme!='https' or u.netloc!=urlsplit(self.url).netloc:return
+        if not re.fullmatch(r'/[a-zA-Z0-9_./-]+',u.path) or '..' in u.path:return
+        if not u.path.endswith(ext) or not re.fullmatch(r'(?:(?:v|ver|version|id)=)?[\w.-]{0,80}',u.query):return
+        if url not in target:target.append(url)
+
+    def preferred(self):
+        def rank(u):
+            return (bool(re.search('analytics|tracking|banner|adsense|cookie|advert|pixel',u,re.I)),
+                    not bool(re.search('article|noticia|single|main|style|bundle|app[.-]',u,re.I)))
+        return sorted(self.styles,key=rank)[:3]+sorted(self.scripts,key=rank)[:3]
+
 class Article(HTMLParser):
     """Solo párrafos públicos de un cuerpo editorial. Nunca JSON, comentarios ni scripts."""
     void=set('area base br col embed hr img input link meta param source track wbr'.split())
@@ -186,6 +217,9 @@ class Article(HTMLParser):
         if self.stack:
             _,skip,_,para=self.stack[-1]
             if not skip and para is not None:para.append(data)
+
+def restricted_html(html):
+    return bool(re.search(r"""["']isAccessibleForFree["']\s*:\s*["']?false|<(?:div|section|article|aside|main|body|meta)\b[^>]*(?:paywall|premium-content|subscriber-only|contenido-cerrado|subscription-wall|isaccessibleforfree[^>]*false)|solo para suscriptores|suscr[ií]bete para (?:seguir|continuar)|inicia sesi[oó]n para leer""",html,re.I))
 
 def public_text(html):
     if re.search(r'["\x27]isAccessibleForFree["\x27]\s*:\s*["\x27]?false',html,re.I):return ''
