@@ -382,8 +382,9 @@ class Article(HTMLParser):
     """Solo párrafos públicos de un cuerpo editorial. Nunca JSON, comentarios ni scripts."""
     void=set('area base br col embed hr img input link meta param source track wbr'.split())
     exclude=set('script style noscript template iframe aside nav footer header form button figure dialog svg'.split())
-    def __init__(self):
+    def __init__(self,host=''):
         super().__init__()
+        self.host=host
         self.stack=[]
         self.bodies=[]
         self.blocked=False
@@ -395,12 +396,22 @@ class Article(HTMLParser):
             self.blocked=True
         if tag in self.void:return
         _,skip,body,para=self.stack[-1] if self.stack else ('',False,None,None)
-        if re.search(r'paywall|premium-content|subscriber-only|contenido-cerrado|subscription-wall',label):
+        if re.search(r'paywall|premium-content|subscriber-only|contenido-cerrado|closed-content|subscription-wall',label):
             self.blocked=True
-        skip=skip or tag in self.exclude or 'hidden' in a or a.get('aria-hidden')=='true' or bool(
+        # Europa Press envuelve toda la página en el formulario de ASP.NET.
+        # Solo puede iniciar el cuerpo el contenedor editorial. Nunca leer controles.
+        ep=self.host=='europapress.es'
+        wrapper=ep and tag=='form' and a.get('id')=='aspnetForm'
+        skip=skip or (tag in self.exclude and not wrapper) or tag in ('textarea','select','figcaption') or 'hidden' in a or a.get('aria-hidden')=='true' or bool(
             re.search('display:none|visibility:hidden|opacity:0(?:;|$)',re.sub(r'\s+','',a.get('style','').lower()))
-            or re.search(r'comment|comentario|related|relacionad|newsletter|advert|publicidad|recomendad|social-share|sr-only|visually-hidden',label))
-        if not skip and (tag=='article' or re.search(r'articlebody|(?:article|noticia|story|entry|post)[_-]+(?:body|content|text|texto)|cuerpo[_-]+noticia',label)):
+            or re.search(r'comment|comentario|related|relacionad|newsletter|advert|publicidad|recomendad|social-share|sr-only|visually-hidden|article-body__adv|div_equipo|sharedaddy|wp-block-latest-posts',label))
+        if ep:
+            editorial=a.get('id')=='CuerpoNoticia' and a.get('itemprop')=='articleBody'
+        elif self.host=='elespanol.com':
+            editorial=a.get('id')=='article-body-content' or 'article-body__content' in a.get('class','').split()
+        else:
+            editorial=tag=='article' or re.search(r'articlebody|(?:article|noticia|story|entry|post)[_-]+(?:body|content|text|texto)|cuerpo[_-]+noticia',label)
+        if not skip and editorial:
             body=[]
             self.bodies.append(body)
             para=None
@@ -421,11 +432,11 @@ class Article(HTMLParser):
             if not skip and para is not None:para.append(data)
 
 def restricted_html(html):
-    return bool(re.search(r"""["']isAccessibleForFree["']\s*:\s*["']?false|<(?:div|section|article|aside|main|body|meta)\b[^>]*(?:paywall|premium-content|subscriber-only|contenido-cerrado|subscription-wall|isaccessibleforfree[^>]*false)|solo para suscriptores|suscr[ií]bete para (?:seguir|continuar)|inicia sesi[oó]n para leer""",html,re.I))
+    return bool(re.search(r"""["']isAccessibleForFree["']\s*:\s*["']?false|<(?:div|section|article|aside|main|body|meta)\b[^>]*(?:paywall|premium-content|subscriber-only|contenido-cerrado|closed-content|subscription-wall|isaccessibleforfree[^>]*false)|solo para suscriptores|suscr[ií]bete para (?:seguir|continuar)|inicia sesi[oó]n para leer""",html,re.I))
 
-def public_text(html):
-    if re.search(r'["\x27]isAccessibleForFree["\x27]\s*:\s*["\x27]?false',html,re.I):return ''
-    parser=Article()
+def public_text(html,host=''):
+    if restricted_html(html):return ''
+    parser=Article(host)
     parser.feed(html)
     parser.close()
     if parser.blocked:return ''

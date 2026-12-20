@@ -22,6 +22,9 @@ def audit(batch,report):
         for url,status in stats.get('fuentes',{}).items():print('Índice',url,status,sep=' | ')
         for url,status in stats.get('urls',{}).items():print('Original',url,status,sep=' | ')
     originals=report.get('originales_en_ventana',[])
+    for item in report.get('rastreo',{}).get('equivalencias',[]):
+        print('Mismo hecho',originals[item['principal']]['url'],originals[item['otra']]['url'],
+              'cobertura' if item['publica'] else 'reservada',item['accion'],item['momento'],sep=' | ')
     for item in report.get('rastreo',{}).get('reconsiderados',[]):
         print('Reconsideración',originals[item['indice']]['url'],item['motivo'],item['recuperado'],sep=' | ')
     for item in report.get('rastreo',{}).get('descartes',[]):

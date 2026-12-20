@@ -63,18 +63,33 @@ COOKIES=r"""(() => {
 })()"""
 
 VISIBLE=r"""(() => {
+ const host=location.hostname.replace(/^www\./,'');
+ const ep=host==='europapress.es';
+ const preferred={
+   'europapress.es':['#NoticiaPrincipal #CuerpoNoticia','#CuerpoNoticia[itemprop=articleBody]'],
+   'elespanol.com':['#article-body-content','.article-body__content'],
+   'efe.com':['main article .entry-content','main article .wp-block-post-content','article .entry-content','article .wp-block-post-content','.entry-content','.wp-block-post-content','article .post-content','article .article__content'],
+   'theobjective.com':['.tno-general-single__article__main__content.tno-single-content']
+ }[host]||[];
  const shown=e=>e.checkVisibility({opacityProperty:true,visibilityProperty:true})&&e.getClientRects().length;
- const visible=e=>shown(e)&&!e.closest('[hidden],[aria-hidden=true],template,nav,aside,footer,form,[inert]');
- const blocked=[...document.querySelectorAll('dialog[open],[aria-modal=true],[class*=paywall i],[id*=paywall i],[class*=subscriber-only i],#onetrust-banner-sdk,[class*=cookie-banner i]')].some(shown);
+ const allowed=e=>{
+   if(e.closest('[hidden],[aria-hidden=true],template,nav,aside,footer,[inert],button,textarea,select,[role=button]'))return false;
+   const form=e.closest('form');
+   return !form||(ep&&form.id==='aspnetForm'&&e.closest('#NoticiaPrincipal #CuerpoNoticia'));
+ };
+ const visible=e=>allowed(e)&&shown(e);
+ const blocked=document.body.matches('.closed-content,.premium-content')||[...document.querySelectorAll('dialog[open],[aria-modal=true],[class*=paywall i],[id*=paywall i],[class*=subscriber-only i],#onetrust-banner-sdk,[class*=cookie-banner i]')].some(shown);
  if(blocked)return {estado:'barrera visible'};
  const exact='.tno-general-single__article__main__content.tno-single-content';
- const selectors=[exact,'[itemprop=articleBody]','.tno-single-content','[class*=article-body]','[class*=article__body]','[class*=article-content]','[class*=entry-content]','[class*=noticia-texto]','article','main'];
- const roots=[...document.querySelectorAll(selectors.join(','))];
- const rows=roots.filter(visible).map(root=>{
+ const selectors=[...preferred,exact,'[itemprop=articleBody]','.tno-single-content','[class*=article-body]','[class*=article__body]','[class*=article-content]','[class*=entry-content]','[class*=noticia-texto]','article','main'];
+ const matches=[...document.querySelectorAll(selectors.join(','))];
+ const specific=preferred.find(s=>matches.some(e=>e.matches(s)));
+ const roots=specific?matches.filter(e=>e.matches(specific)):matches;
+ const rows=roots.filter(e=>allowed(e)&&(shown(e)||getComputedStyle(e).display==='contents')).map(root=>{
    const selector=selectors.find(x=>root.matches(x));
-   const blocks=[...root.querySelectorAll('p,h2,h3,blockquote,li')].filter(e=>
-     !e.closest('header,figure,[class*=comment i],[class*=comentario i],[class*=related i],[class*=newsletter i],[class*=advert i],aside,nav,footer,form')&&
-     !e.querySelector('p,h2,h3,li'));
+   const blocks=[...root.querySelectorAll('p,h2,h3,h4,blockquote,li,.wp-block-paragraph')].filter(e=>
+     !e.closest('header,figure,figcaption,[class*=comment i],[class*=comentario i],[class*=related i],[class*=relacionad i],[class*=newsletter i],[class*=advert i],[class*=publicidad i],.article-body__adv,.wp-block-latest-posts,.sharedaddy,.div_equipo,.captionv2,aside,nav,footer')&&
+     !(ep&&e.matches('p.data'))&&!e.querySelector('p,h2,h3,h4,li'));
    const parts=blocks.filter(visible).map(p=>p.innerText.trim()).filter(Boolean);
    const text=parts.join('\n');
    let clipped=false;
@@ -85,11 +100,11 @@ VISIBLE=r"""(() => {
    }
    const omitidos=blocks.filter(e=>!shown(e)&&e.textContent.trim().length>80).length;
    return {text,parrafos:parts.length,clipped,contenedor:selector,omitidos,
-           especifico:!root.matches('main,article'),exacto:selector===exact};
+           especifico:!root.matches('main,article'),exacto:selector===exact||selector===specific};
  });
  rows.sort((a,b)=>Number(b.exacto)-Number(a.exacto)||Number(b.especifico)-Number(a.especifico)||b.text.length-a.text.length);
  const r=rows.find(x=>x.exacto||x.text.length>=200);
- if(!r||!r.text)return {estado:'sin cuerpo visible'};
+ if(!r||!r.text)return {estado:'sin cuerpo visible',contenedor:specific||null,candidatos:roots.length,visibles:rows.length};
  if(r.clipped||r.text.length>32000||/solo para suscriptores|suscr[ií]bete para (seguir|continuar)|inicia sesi[oó]n para leer|continuar leyendo|desbloquea el artículo/i.test(r.text))
    return {estado:'contenido limitado'};
  const canonical=document.querySelector('link[rel=canonical]')?.href;
@@ -175,9 +190,15 @@ class Pipe:
         rejected=evaluate(COOKIES)
         if rejected:time.sleep(0.6)
         visible=evaluate(VISIBLE)
+        if visible.get('estado')=='sin cuerpo visible':
+            time.sleep(1)
+            visible=evaluate(VISIBLE)
         time.sleep(0.5)
         again=evaluate(VISIBLE)
         if visible!=again:return {'estado':'DOM inestable'}
+        if visible.get('estado')=='sin cuerpo visible' and visible.get('contenedor'):
+            # El contenedor existe, pero el navegador no mostró texto. No sustituirlo por HTML oculto.
+            visible['estado']='contenedor sin texto visible'
         visible['rechazo_cookies']=rejected
         visible['cargados']=len(served)
         return visible
@@ -201,6 +222,15 @@ def smoke():
     result=render('https://prueba.invalid/noticia',html,assets)
     if 'Dinámico.' not in result.get('text','') or 'OCULTO' in result['text']:raise RuntimeError('Prueba DOM')
     if not result.get('exacto') or not result.get('rechazo_cookies'):raise RuntimeError('Selector y cookies')
-    return 'Chromium: DOM, selector, rechazo de cookies y aislamiento verificados'
+    # Documentos sintéticos servidos por el propio lector sin ninguna conexión.
+    for domain,wrapper in (
+        ('www.europapress.es','<form id="aspnetForm"><div id="NoticiaPrincipal"><div id="CuerpoNoticia" itemprop="articleBody">'),
+        ('www.elespanol.com','<article><div id="article-body-content" class="article-body__content">'),
+        ('efe.com','<main><article><div class="entry-content" style="display:contents">')):
+        html=wrapper+'<p>Inicio.</p><aside><p>Ajeno.</p></aside><p hidden>Oculto.</p><h2>Datos</h2><p>Fin.</p>'
+        page=render('https://'+domain+'/prueba-local',html,{})
+        if not page.get('exacto') or page.get('text')!='Inicio.\nDatos\nFin.':
+            raise RuntimeError('Prueba de contenedor '+domain)
+    return 'Chromium: DOM, cookies, aislamiento y selectores de The Objective, Europa Press, El Español y EFE verificados'
 
 if __name__=='__main__' and sys.argv[1:]==['--launch']:launch()

@@ -20,6 +20,42 @@ class Lectura(unittest.TestCase):
                      self.meta.replace('18:36:02','12:00:03'),self.meta.replace('published_time','modified_time')):
             with self.assertRaises(ValueError):p.publication_date(html,self.batch)
 
+    def test_contenedores_editoriales(self):
+        body='<p>'+('Contenido del artículo. '*10)+'</p>'
+        noise='<aside><p>Ajeno</p></aside><p hidden>Oculto</p><div class="article-body__adv"><p>Anuncio</p></div>'
+        for host,wrapper in [
+                ('europapress.es','<form id="aspnetForm"><div id="NoticiaPrincipal"><div id="CuerpoNoticia" itemprop="articleBody">'),
+                ('elespanol.com','<article><div id="article-body-content" class="article-body__content">'),
+                ('efe.com','<article><div class="entry-content">')]:
+            html=wrapper+body+noise+body+'</div>'
+            text=p.rastreador.public_text(html,host)
+            self.assertEqual(text.count('Contenido'),20)
+            self.assertNotRegex(text,'Ajeno|Oculto|Anuncio')
+            self.assertFalse(p.rastreador.public_text('<body class="closed-content">'+html,host))
+        form='<form id="aspnetForm"><div id="CuerpoNoticia" itemprop="articleBody">'+body*2
+        self.assertFalse(p.rastreador.public_text(form,'efe.com'))
+        self.assertFalse(p.rastreador.public_text(form.replace('aspnetForm','contacto'),'europapress.es'))
+        self.assertFalse(p.rastreador.public_text(form.replace('CuerpoNoticia','formulario'),'europapress.es'))
+
+    @patch.object(p,'fetch_page')
+    def test_cierre_y_limite_de_memoria(self,get):
+        access=p.Access(None)
+        access.browser=True
+        host='elespanol.com'
+        url='https://www.elespanol.com/espana/noticia'
+        access.rules[host]=None
+        get.return_value=self.meta+'<body class="main-story closed-content"><div id="article-body-content"></div></body>'
+        p.published(url,host,self.batch,access)
+        log={}
+        self.assertIsNone(p.second_read(url,access,log))
+        self.assertEqual(log['chromium']['estado'],'restricción del editor')
+        self.assertFalse(access.texts or access.pages)
+        access.page_bytes=96*1024*1024
+        get.return_value=self.meta+'<article>Prueba</article>'
+        p.published(url,host,self.batch,access)
+        self.assertIsNone(p.second_read(url,access,log))
+        self.assertEqual(log['chromium']['estado'],'límite de memoria de lectura')
+
     def test_publico(self):
         article='{"datePublished":"2026-12-18T12:41:05+0100"}'
         meta='<meta property="article:published_time" content="2026-12-18T12:41:05Z">'
