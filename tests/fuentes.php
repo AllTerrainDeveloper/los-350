@@ -23,3 +23,10 @@ exige(array_sum(array_column(App\Fuentes::recuento(),'originales'))===$db->query
 $id=$db->query('SELECT id FROM noticias WHERE publicada=1 LIMIT 1')->fetchColumn();
 exige(str_contains(pagina('/xv/verificacion/'.$id),'/metodo#fuente-'),'Perfil');
 echo "Catálogo y perfiles verificados\n";
+exige(str_contains($html,'Otras coberturas'),'Columna de otras coberturas');
+$f=App\Verificacion::ficha($id);
+$f['coberturas']=[['medio'=>'THE OBJECTIVE','original'=>'https://theobjective.com/espana/ejemplo/','publicacion'=>'2026-12-19T13:41:00+01:00']];
+$base='/xv';
+$vista=view('verificacion',compact('base','f','id'))->render();
+exige(str_contains($vista,'Otras coberturas del mismo hecho')&&str_contains($vista,'13:41 Madrid')
+    &&str_contains($vista,'href="https://theobjective.com/espana/ejemplo/"'),'Enlace en la ficha');

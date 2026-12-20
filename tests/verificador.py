@@ -50,6 +50,7 @@ class Verificador(unittest.TestCase):
                     originales=[dict(url='https://'+kw['host']+'/noticia')])]),busquedas=[])
             if stage=='seleccion':
                 if 'candidatos' in data:return dict(datos=dict(indices=[r[0] for r in data['candidatos']]))
+                if 'motivos_previos' in data:return dict(datos=dict(indices=[],grupos=[],descartes=data['motivos_previos']))
                 indices=[urls.index(r[1]) for r in data['originales']]
                 if recovery:return dict(datos=dict(indices=[indices.index(0)],grupos=[],descartes=[
                     dict(indice=indices.index(i),motivo='Duplicado') for i in (1,2)]))
@@ -58,8 +59,11 @@ class Verificador(unittest.TestCase):
             self.assertEqual(stage,'verificacion')
             self.assertIn(PARA.strip(),data['texto_publico'])
             i=urls.index(data['original'])
-            a=dict(original=urls[i],fecha='2026-12-17' if i==0 else batch['fecha'],
-                   lectura='parcial' if i==0 else 'completa',boe={},afirmaciones=[])
+            a=dict(original=urls[i],fecha='2026-12-17' if i==0 and not complete else batch['fecha'],
+                   lectura='parcial' if i==0 and not complete else 'completa',boe={},afirmaciones=[])
+            if complete:
+                a.update(riesgos=[],afirmaciones=[dict(revision='publicable',estado='respaldada',
+                    fuentes_a_favor=[dict(url='https://www.congreso.es/acuerdo')],fuentes_en_contra=[])])
             if i:
                 self.assertEqual(data['referencia']['url'],urls[0])
                 self.assertIn('mismo_hecho',schema['required'])
@@ -67,6 +71,7 @@ class Verificador(unittest.TestCase):
             return dict(datos=a,busquedas=[])
         agent.side_effect=fake
         recovery=False
+        complete=False
         report=p.process(batch)
         self.assertEqual([r['datos']['original'] for r in report['analisis']],[urls[2]])
         self.assertIn('Fecha declarada',report['fallos'][0][1])
@@ -79,5 +84,31 @@ class Verificador(unittest.TestCase):
         report=p.process(batch)
         self.assertEqual(report['analisis'][0]['datos']['original'],urls[2])
         self.assertTrue(report['intentos_verificacion'][-1]['recuperada'])
+
+        recovery=False
+        complete=True
+        report=p.process(batch)
+        self.assertEqual(len(report['analisis']),1)
+        first=report['analisis'][0]['datos']
+        self.assertEqual(first['original'],urls[0])
+        self.assertEqual([x['original'] for x in first['coberturas']],[urls[2]])
+        self.assertEqual(report['medios']['publico.es']['rastreo']['coberturas'],1)
+        self.assertNotIn(urls[2],str(first['afirmaciones']))
+
+    @patch.object(p,'agent')
+    def test_segunda_lectura_de_descartes(self,agent):
+        rows=[[i,'https://efe.com/nota-'+str(i)] for i in range(3)]
+        agent.side_effect=[
+            dict(datos=dict(indices=[0],grupos=[],descartes=[dict(indice=1,motivo='Propuesta sin acuerdo final'),
+                                                            dict(indice=2,motivo='Opinión sin novedad')])),
+            dict(datos=dict(indices=[1,2],grupos=[],descartes=[])),
+            dict(datos=dict(grupos=[dict(principal=0,reservas=[1])]))]
+        result={'fallos':[]}
+        groups,ok=p.select_groups(dict(originales=rows,desde='ayer',hasta='hoy'),None,result)
+        self.assertTrue(ok)
+        self.assertEqual(groups,[[0,1]])
+        self.assertEqual(agent.call_args_list[1].args[1]['originales'],[rows[1]])
+        self.assertEqual([d['indice'] for d in result['rastreo']['descartes']],[2])
+        self.assertTrue(result['rastreo']['reconsiderados'][0]['recuperado'])
 
 if __name__=='__main__':unittest.main()

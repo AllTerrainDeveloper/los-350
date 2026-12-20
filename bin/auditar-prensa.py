@@ -12,16 +12,18 @@ def audit(batch,report):
     print('Medio | Estado | RSS | HTTP RSS | Google | Pistas | Respuestas HTTP | Pausa hasta (Unix)')
     for host,row in domains.items():
         print(host,*(row.get(k,'—') for k in ('estado','rss','http_rss','google','pistas','http','pausa_hasta')),sep=' | ')
-    print('Medio | Descubiertas | Evaluadas | HTTP 200 | Descartadas | En ventana | Seleccionadas | Verificadas | Segunda pasada')
+    print('Medio | Descubiertas | Evaluadas | HTTP 200 | Descartadas | En ventana | Seleccionadas | Verificadas | Otras coberturas | Segunda pasada')
     for host,row in domains.items():
         stats=row.get('rastreo',{})
-        print(host,*(stats.get(k,'—') for k in ('descubiertas','urls_evaluadas','abiertas','descartadas','validas','seleccionadas','verificadas')),row.get('segunda_pasada',False),sep=' | ')
+        print(host,*(stats.get(k,'—') for k in ('descubiertas','urls_evaluadas','abiertas','descartadas','validas','seleccionadas','verificadas','coberturas')),row.get('segunda_pasada',False),sep=' | ')
         if 'ultimas' in stats:
             info=stats['ultimas']
             print('Últimas noticias',host,info['paginas'],'páginas',info['enlaces'],'enlaces',info['fin'],sep=' | ')
         for url,status in stats.get('fuentes',{}).items():print('Índice',url,status,sep=' | ')
         for url,status in stats.get('urls',{}).items():print('Original',url,status,sep=' | ')
     originals=report.get('originales_en_ventana',[])
+    for item in report.get('rastreo',{}).get('reconsiderados',[]):
+        print('Reconsideración',originals[item['indice']]['url'],item['motivo'],item['recuperado'],sep=' | ')
     for item in report.get('rastreo',{}).get('descartes',[]):
         print('Selección',originals[item['indice']]['url'],item['motivo'],sep=' | ')
     for item in report.get('intentos_verificacion',[]):

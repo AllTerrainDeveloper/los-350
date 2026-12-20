@@ -1,7 +1,7 @@
 @php($uso=App\Fuentes::recuento())
 <section class="fuentes" id="fuentes">
 <h2>FUENTES</h2>
-<p>¿De dónde sale una noticia y quién la contrasta? Contamos las fichas públicas del archivo en las que cada fuente aporta el original y aquellas que la citan como prueba a favor o en contra. Cada fuente cuenta una vez por columna y ficha. Una misma ficha puede figurar en ambas.</p>
+<p>Contamos las fichas públicas en las que cada medio aporta el original principal, ofrece otra cobertura del mismo hecho o se cita como prueba a favor o en contra. Cada fuente cuenta una vez por columna y ficha. Una misma ficha puede figurar en varias columnas.</p>
 <h3>Prensa y orientación editorial</h3>
 <p>La primera columna de orientación traduce la clasificación externa de <a href="{{App\Fuentes::EURO}}">eurotopics</a>. La segunda recoge cómo se presenta el propio medio cuando tenemos una referencia explícita. Puedes abrir cada referencia para comprobarla.</p>
 <p class="notice">Revisión del 17/12/2026 · Un guion indica que falta una referencia en este catálogo. Las orientaciones describen cabeceras, no artículos ni lectores. No influyen en la selección, el orden de los resultados ni la valoración de las pruebas.</p>
@@ -15,7 +15,7 @@
 <thead><tr><th scope="col">Fuente</th>
 @if($loop->first)<th scope="col">Según eurotopics</th><th scope="col">Según el medio</th>
 @else<th scope="col">Función</th>@endif
-<th scope="col">Originales</th><th scope="col">Pruebas</th></tr></thead>
+<th scope="col">Originales</th><th scope="col">Otras coberturas</th><th scope="col">Pruebas</th></tr></thead>
 <tbody>
 @foreach($set as $host=>$info)
 <tr id="fuente-{{$host}}">
@@ -24,7 +24,7 @@
 <td>@if(isset($info[1]))<a href="{{$info[2] ? 'https://www.eurotopics.net/en/'.$info[2] : App\Fuentes::EURO}}">{{$info[1]}} ↗</a>@else — @endif</td>
 <td>@if(isset($info[3]))<a href="{{$info[4]}}">{{$info[3]}} ↗</a>@else — @endif</td>
 @else<td>{{$info[1]}}</td>@endif
-<td>{{$uso[$host]['originales']??0}}</td><td>{{$uso[$host]['pruebas']??0}}</td>
+<td>{{$uso[$host]['originales']??0}}</td><td>{{$uso[$host]['coberturas']??0}}</td><td>{{$uso[$host]['pruebas']??0}}</td>
 </tr>
 @endforeach
 </tbody>

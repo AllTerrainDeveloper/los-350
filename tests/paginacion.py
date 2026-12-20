@@ -82,6 +82,42 @@ class Paginacion(unittest.TestCase):
         self.assertEqual(self.walk('europapress.es',pages)['paginas'],2)
         self.assertIn('https://www.europapress.es/nueva',self.found)
 
+    def test_archivo_redirigido_y_pausa(self):
+        pages={'ultimas-noticias/':card('/hoy'),'archivos/2026/12/19/':'',
+               'archivos/2026/12/18/':card('/ayer')+next_page('/archivos/2026/12/18/2/'),
+               'archivos/2026/12/18/2/':card('/otra')}
+        daily='https://okdiario.com/archivos/2026/12/19/'
+        self.stats['fuentes']={daily:'HTTP 302'}
+        info=self.walk('okdiario.com',pages)
+        self.assertEqual(self.called,list(pages))
+        self.assertEqual(info['fin'],'archivo incompleto')
+        self.assertIn('https://okdiario.com/otra',self.found)
+        self.called.clear()
+        self.stats['fuentes'][daily]='HTTP 403'
+        self.assertEqual(self.walk('okdiario.com',pages)['fin'],'HTTP 403')
+        self.assertEqual(self.called,list(pages)[:2])
+
+    def test_efe_repetidas_lateral_y_actualizacion(self):
+        path='portada-espana/'
+        fixed=card('/fija',self.batch['corte'])
+        article=card('/espana/2026-12-17/previa/',self.batch['corte'])
+        pages={path:fixed+next_page('/'+path+'page/2/'),
+               path+'page/2/':'<main>'+fixed+article+'</main>'+card('/lateral')+next_page('/'+path+'page/3/')}
+        self.assertEqual(self.walk('efe.com',pages)['fin'],'corte alcanzado')
+        self.assertEqual(list(self.found),['https://efe.com/fija'])
+
+    def test_efe_enlaces_sin_fecha_se_conservan(self):
+        path='portada-espana/'
+        pages={}
+        for n in range(1,4):
+            day=18 if n==1 else 17
+            html=''.join(card(f'/espana/2026-12-{day}/ley-{n}-{i}/') for i in range(4))
+            pages[path+('' if n==1 else f'page/{n}/')]=html+card(f'/permanente-{n}')+next_page(f'/{path}page/{n+1}/')
+        info=self.walk('efe.com',pages)
+        self.assertEqual(info['paginas'],3)
+        self.assertIn('sin fecha',info['fin'])
+        self.assertEqual(len(self.found),7)
+
     def test_sin_escapes(self):
         links=['//www.publico.es.invalid/ultimas-noticias/2','http://www.publico.es/ultimas-noticias/2',
                'https://otro@www.publico.es/ultimas-noticias/2','/admin/2','?page=2&extra=1',

@@ -86,10 +86,20 @@ def continuation(root,current,page,number):
 def listing_time(host,url,card):
     """Límite superior para decidir si seguir paginando. Nunca acredita la publicación."""
     try:
+        if host=='efe.com':
+            # El archivo mezcla enlaces fechados y permanentes. Evitar el reloj de modificación.
+            stamp=re.search(r'/(20\d\d-\d\d-\d\d)/',urlsplit(url).path)
+            if stamp:
+                return datetime.fromisoformat(stamp[1]+'T23:59:59.999999').replace(tzinfo=MADRID)
+            times=re.findall(r'<time\b[^>]*>',card,re.I)
+            card=next((tag for tag in times if re.search(r'\bpublished\b',tag,re.I)),
+                      next((tag for tag in times if not re.search(r'\bupdated\b',tag,re.I)),''))
         # Un reloj de actualización también acota por arriba la primera publicación.
         epoch=re.search(r'<time\b[^>]*\bdata-time(?:stamp)?=["\x27](\d{10})["\x27]',card,re.I)
         if epoch:return datetime.fromtimestamp(int(epoch[1]),MADRID)
         tag=re.search(r'<time\b[^>]*\bdatetime=["\x27]([^"\x27]+)',card,re.I)
+        if host=='efe.com' and tag and re.fullmatch(r'20\d\d-\d\d-\d\d',tag[1]):
+            return datetime.fromisoformat(tag[1]+'T23:59:59.999999').replace(tzinfo=MADRID)
         if tag and 'T' in tag[1]:
             dt=datetime.fromisoformat(tag[1].replace('Z','+00:00'))
             if dt.tzinfo:return dt
@@ -109,6 +119,9 @@ def listing_time(host,url,card):
     return None
 
 def listing_cards(host,url,html,page):
+    if host=='efe.com':
+        main=re.search(r'<main\b[^>]*>(.*?)</main>',html,re.I|re.S)
+        if main:html=main[1]
     if host=='theobjective.com':
         html=html.split('class="next page-numbers"')[0].split('class="tno-general__sidebar"')[0]
     if host=='okdiario.com':
@@ -117,7 +130,7 @@ def listing_cards(host,url,html,page):
     cards=re.findall(r'<article\b[^>]*>(.*?)</article>',html,re.I|re.S)
     if not cards or host=='eldiario.es':
         main=re.search(r'<main\b[^>]*>(.*?)</main>',html,re.I|re.S)
-        if main or host=='okdiario.com':
+        if main or host in ('okdiario.com','efe.com'):
             page=Links()
             page.feed(main[1] if main else html)
         for href,title in page.links.items():
@@ -126,7 +139,9 @@ def listing_cards(host,url,html,page):
         return
     for card in cards:
         item=Links()
-        item.feed(card)
+        headline=re.search(r'<h[1-4]\b[^>]*>(.*?)</h[1-4]>',card,re.I|re.S) if host=='efe.com' else None
+        if headline:item.feed(headline[1])
+        if not item.links:item.feed(card)
         options=[(same(url,href),title) for href,title in item.links.items()]
         options=[(u,t) for u,t in options if u and t and not re.search(r'/(?:autor|tag|autores)/',u)]
         if not options:continue
@@ -143,6 +158,7 @@ def walk_latest(host,root,batch,get,add,stats):
     def walk(first):
         current=first
         per_list=set()
+        old_pages=0
         for n in range(1,MAX_PAGES+1):
             if detail['paginas']>=MAX_PAGES:return 'límite de páginas'
             raw=get(current)
@@ -157,21 +173,32 @@ def walk_latest(host,root,batch,get,add,stats):
             if not cards:return 'sin enlaces'
             urls={u for u,_,_ in cards}
             if not urls-per_list:return 'página repetida'
+            fresh=[row for row in cards if row[0] not in per_list] if host=='efe.com' else cards
+            new_count=len(urls-per_list)
             per_list.update(urls)
             seen.update(urls)
             detail['enlaces']=len(seen)
             # Evitar que una noticia fijada o una fecha ausente cierre la búsqueda.
-            if all(t and t.timestamp()<=start.timestamp() for _,_,t in cards):
+            if all(t and t.timestamp()<=start.timestamp() for _,_,t in fresh):
                 return 'corte alcanzado'
-            for link,title,stamp in cards:
+            for link,title,stamp in fresh:
                 if stamp is None or stamp.timestamp()>start.timestamp():
                     add(link,title)
+            if host=='efe.com':
+                # Mantener los enlaces sin fecha para comprobarlos en el original.
+                dated={u:t for u,_,t in fresh if t}
+                old=(len(dated)>=3 and len(dated)*2>=new_count
+                     and all(t.timestamp()<=start.timestamp() for t in dated.values()))
+                old_pages=old_pages+1 if old else 0
+                if old_pages>=2:return 'dos páginas con fechas antiguas y enlaces sin fecha'
             current=continuation(first,current,page,n+1)
             if not current:return 'sin siguiente pública'
         return 'límite de páginas'
 
     detail['fin']=walk(root)
-    if host=='okdiario.com' and detail['fin']=='sin siguiente pública':
+    day_endings=('sin siguiente pública','sin enlaces','HTTP 301','HTTP 302','HTTP 303',
+                 'HTTP 307','HTTP 308','HTTP 404','HTTP 410','página repetida')
+    if host=='okdiario.com' and detail['fin'] in day_endings:
         # La lista corta no tiene paginación propia. El archivo sí, por día civil.
         day=end.date()
         detail['archivos']={}
@@ -180,7 +207,9 @@ def walk_latest(host,root,batch,get,add,stats):
             reason=walk(daily)
             detail['archivos'][day.isoformat()]=reason
             detail['fin']=reason
-            if reason not in ('sin siguiente pública','sin enlaces','HTTP 404'):break
+            # Una redirección del archivo de hoy no invalida el del día anterior.
+            # Nunca seguir Location ni continuar ante bloqueo o plazo agotado.
+            if reason not in day_endings:break
             day-=timedelta(days=1)
         if day<start.date():
             complete=all(reason=='sin siguiente pública' for reason in detail['archivos'].values())

@@ -114,6 +114,20 @@ final class Verificacion
         if($clasificada)$out['archivo_partidos']=$lote['archivo']??'';
         $out['boe']=['estado'=>'no accesible','documentos'=>[]];
         if($out['reservadas']||!empty($a['riesgos'])||$out['lectura']!=='completa')return $out;
+        // Una cobertura adicional no acredita por sí sola ninguna afirmación.
+        $vistos=[$a['original']=>true];
+        foreach(is_array($a['coberturas']??null)?$a['coberturas']:[] as $otra){
+            if(!is_array($otra)||($otra['mismo_hecho']??false)!==true||($otra['lectura']??'')!=='completa'
+                ||!empty($otra['riesgos'])||!empty($otra['patrimonio_privado'])
+                ||!self::url($otra['original']??null)||isset($vistos[$otra['original']])
+                ||!Edicion::enVentana($otra,$lote))continue;
+            $url=$otra['original'];
+            $host=Fuentes::dominio($url);
+            $nombre=Fuentes::MEDIOS[$host][0]??Fuentes::OTRAS[$host][0]??null;
+            if(!$nombre)continue;
+            $vistos[$url]=true;
+            $out['coberturas'][]=['original'=>$url,'medio'=>$nombre,'publicacion'=>$otra['publicacion']];
+        }
         $boe=$a['boe']??[];
         foreach($boe['documentos']??[] as $doc){
             if(!self::url($doc['url'])||!in_array(parse_url($doc['url'],PHP_URL_HOST),['boe.es','www.boe.es'])

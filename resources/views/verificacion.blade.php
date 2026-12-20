@@ -8,6 +8,17 @@
 <a class="btn" href="{{$f['original']}}">Leer el original ↗</a> <a href="{{$base}}/explorar?nodo=n-{{$id}}#mapa">Ver conexiones →</a>
 <p class="notice">{{isset($f['editorial'])?'Contraste editorial':'Análisis automático con IA'}} · Corte del {{fecha($f['corte']??$f['fecha'])}} @if(isset($f['lectura'])) · Lectura {{$f['lectura']}} @endif</p>
 </header>
+@if(!empty($f['coberturas']))
+<section class="claim">
+<h2>Otras coberturas del mismo hecho</h2>
+<ul>
+@foreach($f['coberturas'] as $otra)
+<li><a href="{{$otra['original']}}">{{$otra['medio']}} ↗</a> · {{fecha(substr($otra['publicacion'],0,10))}} · {{substr($otra['publicacion'],11,5)}} Madrid</li>
+@endforeach
+</ul>
+<p class="notice">Varios medios pueden compartir una misma fuente. Las pruebas de cada afirmación figuran a continuación.</p>
+</section>
+@endif
 <h2>01 / AFIRMACIONES</h2>
 @forelse($f['afirmaciones']??[] as $c)
 <section class="claim">

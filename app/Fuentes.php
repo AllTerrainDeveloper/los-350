@@ -45,9 +45,14 @@ final class Fuentes
     {
         $db=Lectura::abrir(base_path('datos/prensa.sqlite'));
         $counts=[];
-        foreach($db->query("SELECT url,json_extract(articulo,'$.afirmaciones') claims FROM noticias WHERE publicada=1") as $row){
+        foreach($db->query("SELECT url,json_extract(articulo,'$.afirmaciones') claims,
+            json_extract(articulo,'$.coberturas') coberturas FROM noticias WHERE publicada=1") as $row){
             $original=self::dominio($row['url']);
             $counts[$original]['originales']=($counts[$original]['originales']??0)+1;
+            $otros=[];
+            foreach(json_decode($row['coberturas']??'[]',true)??[] as $otra)
+                $otros[self::dominio($otra['original'])]=true;
+            foreach($otros as $host=>$_)$counts[$host]['coberturas']=($counts[$host]['coberturas']??0)+1;
             $refs=[];
             foreach(json_decode($row['claims']??'[]',true)??[] as $claim){
                 foreach(['fuentes_a_favor','fuentes_en_contra'] as $side)

@@ -49,6 +49,14 @@ with tempfile.TemporaryDirectory() as work:
     (dest / 'lote-12.json').write_text(json.dumps(batch))
     source='https://www.congreso.es/es/ejemplo'
     valid=dict(sigla='PP',categoria='compromiso',expediente='',fuente=source)
+    other=dict(original='https://theobjective.com/espana/ejemplo/',lectura='completa',
+               mismo_hecho=True,publicacion=batch['corte'],fecha=day)
+    article['coberturas']=[other,other,dict(other,original='https://efe.com/ayer',publicacion=batch['desde']),
+        dict(other,original='https://www.publico.es/distinta',mismo_hecho=False),
+        dict(other,original='https://okdiario.com/resumen',lectura='parcial'),
+        dict(other,original='https://efe.com/reservada',riesgos=['privada']),
+        dict(other,original='https://theobjective.com.invalid/falsa'),
+        dict(other,original='https://elpais.com/espana/compromiso')]
     article.update(original='https://elpais.com/espana/compromiso',afirmaciones=[
         dict(revision='publicable',afirmacion='El PP anunció una propuesta.',tipo='declaración',
              estado='respaldada',razon='Consta en el documento.',
@@ -59,6 +67,9 @@ with tempfile.TemporaryDirectory() as work:
     with sqlite3.connect(base / 'datos' / 'prensa.sqlite') as db:
         item=json.loads(db.execute('SELECT articulo FROM noticias WHERE publicada=1 AND url=?',(article['original'],)).fetchone()[0])
         assert item['archivo_partidos']=='XV'
+        assert item['coberturas']==[dict(original=other['original'],medio='THE OBJECTIVE',publicacion=batch['corte'])]
+        assert other['original'] not in str(item['afirmaciones'])
+        assert db.execute('SELECT count(*) FROM noticias WHERE url=?',(other['original'],)).fetchone()==(0,)
         assert item['afirmaciones'][0]['partidos']==[dict(sigla='PP',tipo='compromiso',expediente='',fuente=source)]
     print('Vínculo documentado indexado sin propuestas privadas.')
     article.update(original='https://elpais.com/espana/patrimonio',patrimonio_privado=True)
