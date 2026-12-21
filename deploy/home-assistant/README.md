@@ -27,6 +27,6 @@ Para evaluar varios turnos, ejecutar `python3 bin/evaluar-luna.py datos/prensa/A
 
 ## Lectura del DOM con Chromium
 
-La imagen incluye chromium-headless-shell, libseccomp y tini. El arranque prueba un documento sintético con un párrafo dinámico, otro oculto por CSS, el selector específico de The Objective y un aviso de cookies con opción de rechazo. Comprobar el resultado de Chromium en el registro. Esta prueba no abre sitios ni utiliza IA.
+La imagen incluye chromium-headless-shell, libseccomp y tini. El arranque prueba un documento sintético con un párrafo dinámico, otro oculto por CSS, el selector específico de The Objective y un aviso de cookies con opción de rechazo. También comprueba los contenedores de Europa Press, El Español y EFE, y la coincidencia de párrafos de EFE cuando falta el selector. Comprobar el resultado de Chromium en el registro. Esta prueba no abre sitios ni utiliza IA.
 
 El navegador usa un UID dedicado, sin grupos adicionales, entorno mínimo y directorio temporal por lectura. El aislamiento de Chromium por espacios de nombres está desactivado dentro del complemento protegido. En su lugar el proceso instala antes de ejecutar Chromium un filtro seccomp heredable que bloquea sockets de red, conexiones y operaciones privilegiadas. Si falla el filtro o se detectan credenciales accesibles, se interrumpe el lector. El directorio privado de datos solo permite acceso al usuario principal. La comunicación se hace por tuberías, sin puerto de depuración. Se procesa una página a la vez. Tini recoge procesos huérfanos.

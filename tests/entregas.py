@@ -50,23 +50,30 @@ with tempfile.TemporaryDirectory() as work:
     source='https://www.congreso.es/es/ejemplo'
     valid=dict(sigla='PP',categoria='compromiso',expediente='',fuente=source)
     other=dict(original='https://theobjective.com/espana/ejemplo/',lectura='completa',
-               mismo_hecho=True,publicacion=batch['corte'],fecha=day)
+               mismo_hecho=True,enlace_publicable=True,pruebas_centrales=['https://www.congreso.es/calendario'],publicacion=batch['corte'],fecha=day)
     article['coberturas']=[other,other,dict(other,original='https://efe.com/ayer',publicacion=batch['desde']),
         dict(other,original='https://www.publico.es/distinta',mismo_hecho=False),
         dict(other,original='https://okdiario.com/resumen',lectura='parcial'),
         dict(other,original='https://efe.com/reservada',riesgos=['privada']),
+        dict(other,original='https://efe.com/alerta',enlace_publicable=False),
+        dict(other,original='https://efe.com/sin-prueba',pruebas_centrales=[]),
+        dict(other,original='https://efe.com/circular',pruebas_centrales=['https://efe.com/circular']),
+        dict(other,original='https://efe.com/externa',pruebas_centrales=['https://www.congreso.es.invalid/falsa']),
         dict(other,original='https://theobjective.com.invalid/falsa'),
         dict(other,original='https://elpais.com/espana/compromiso')]
-    article.update(original='https://elpais.com/espana/compromiso',afirmaciones=[
-        dict(revision='publicable',afirmacion='El PP anunció una propuesta.',tipo='declaración',
+    article.update(original='https://elpais.com/espana/compromiso',enlace_publicable=True,afirmaciones=[
+        dict(central=True,revision='publicable',afirmacion='El PP anunció una propuesta.',tipo='declaración',
              estado='respaldada',razon='Consta en el documento.',
              fuentes_a_favor=[dict(url=source,respaldo='Anuncio registrado.',fecha=day)],
-             partidos=[valid,dict(valid,sigla='PSOE'),dict(valid,categoria='integridad')])])
+             partidos=[valid,dict(valid,sigla='PSOE'),dict(valid,categoria='integridad')]),
+        dict(central=False,revision='sensible',afirmacion='ejemplo reservado')])
     file.write_text(json.dumps(report))
     subprocess.run(command,cwd=dest,check=True)
     with sqlite3.connect(base / 'datos' / 'prensa.sqlite') as db:
         item=json.loads(db.execute('SELECT articulo FROM noticias WHERE publicada=1 AND url=?',(article['original'],)).fetchone()[0])
         assert item['archivo_partidos']=='XV'
+        assert item['reservadas']==1 and 'ejemplo reservado' not in str(item)
+        assert 'pruebas_centrales' not in str(item) and 'congreso.es/calendario' not in str(item)
         assert item['coberturas']==[dict(original=other['original'],medio='THE OBJECTIVE',publicacion=batch['corte'])]
         assert other['original'] not in str(item['afirmaciones'])
         assert db.execute('SELECT count(*) FROM noticias WHERE url=?',(other['original'],)).fetchone()==(0,)

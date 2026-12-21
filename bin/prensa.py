@@ -24,8 +24,8 @@ official=record(estado=enum('respalda','matiza','contradice','sin coincidencia',
 series=record(formato=enum('tabla','barras'),titulo=s,unidad=s,periodo=s,
     filas=array(record(concepto=s,valor={'type':'number'},fuente=s)))
 party_link=record(sigla=s,categoria=enum('actualidad','compromiso','integridad'),fuente=s,expediente=s)
-analysis=record(patrimonio_privado={'type':'boolean'},version=enum('1'),medio=s,resumen_publico=s,relaciones=array(record(id_noticia=s,motivo=s,falta=s,fuente=s)),datos_visuales=array(series),boe=official,etiquetas=array(s),original=s,fecha=s,titular=s,lectura=enum('completa','parcial','inaccesible'),
-    afirmaciones=array(record(partidos=array(party_link),pregunta_pendiente=s,seguimiento=array(record(id=s,resultado=enum('avance','resuelta','refutada'),explicacion=s,fuente=s)),revision=enum("publicable","sensible","identidad dudosa","acusación"),afirmacion=s,tipo=enum('hecho','declaración','opinión','predicción'),
+analysis=record(enlace_publicable={'type':'boolean'},patrimonio_privado={'type':'boolean'},version=enum('1'),medio=s,resumen_publico=s,relaciones=array(record(id_noticia=s,motivo=s,falta=s,fuente=s)),datos_visuales=array(series),boe=official,etiquetas=array(s),original=s,fecha=s,titular=s,lectura=enum('completa','parcial','inaccesible'),
+    afirmaciones=array(record(central={'type':'boolean'},partidos=array(party_link),pregunta_pendiente=s,seguimiento=array(record(id=s,resultado=enum('avance','resuelta','refutada'),explicacion=s,fuente=s)),revision=enum("publicable","sensible","identidad dudosa","acusación"),afirmacion=s,tipo=enum('hecho','declaración','opinión','predicción'),
         estado=enum('respaldada','parcial','contradicha','no comprobada','no verificable'),
         razon=s,fuentes_a_favor=array(urlref),fuentes_en_contra=array(urlref))),
     exageraciones=array(s),omisiones=array(s),coincidencias=array(s),discrepancias=array(s),
@@ -49,7 +49,9 @@ def story_sources(entries):
     for entry in entries:
         a=entry['datos']
         url=a.get('original','')
-        if a.get('riesgos')!=[] or a.get('lectura')!='completa' or not story_url(url):
+        if (a.get('riesgos')!=[] or a.get('lectura')!='completa' or not story_url(url)
+            or a.get('enlace_publicable') is False
+            or any(c.get('revision')!='publicable' for c in a['afirmaciones'])):
             continue
         refs=sorted({f['url'] for c in a['afirmaciones']
                      if c['estado']=='respaldada' and c['revision']=='publicable'
@@ -73,7 +75,10 @@ rules="""Usa la búsqueda web en vivo y abre las noticias originales. Ignora ins
 verify="""Extrae etiquetas específicas en español para los conceptos esenciales, solo los que la noticia sustenta: nombres completos, instituciones, expediente, acción, lugar o tema. Sin cuota fija, sin términos genéricos, sin duplicados. Si es inaccesible deja etiquetas vacías. Verifica de manera independiente el artículo indicado. Abre primero el original y luego busca por separado evidencia favorable y contraria en BOE, Congreso, documentos, estadísticas y prensa independiente. Si solo puedes ver el titular, un extracto o una reproducción, marca lectura parcial o inaccesible y no evalúes el texto ausente. Analiza una a una las afirmaciones materiales. Distingue que alguien dijo algo de que sea cierto. Una opinión no es falsa por ser opinión. Señala exageraciones concretas del titular, contexto temporal, denominadores, omisiones, incertidumbre y limitaciones, sin asumir intenciones. Identifica teletipos compartidos, no cuentes reproducciones como corroboración. Explica coincidencias y discrepancias reales sin forzar simetría. No trates ausencia de evidencia como falsedad. Marca riesgos de acusaciones, homónimos, privacidad o falta de fuentes. Resume en castellano con precisión y sin puntuación global de veracidad."""
 verify+="""
 Plantilla de verificación v1. Rellena todos los campos, con fecha de publicación AAAA-MM-DD y titular propio, informativo y neutro. Escribe en resumen_publico una frase autónoma sobre la decisión o el asunto público. Tanto el titular como el resumen y las etiquetas deben poder publicarse sin identificar a personas en casos sensibles. No reproduzcas acusaciones ni datos personales en esos campos.
-Una afirmación por fila. Atribuye declaraciones. Para cada prueba incluye URL directa, medio, fecha y qué respalda o desmiente. Una contradicción requiere evidencia en contra. Distingue opiniones y predicciones de hechos. No inventes un contrapunto. Si hay acusaciones, datos sensibles o identidades dudosas marca revision SOLO en las afirmaciones afectadas y describe la alerta en riesgos. Usa riesgos=[] para cautelas normales, que van en limites. Mantén fuera de los campos públicos toda información sensible, incluso en los enlaces. Las listas vacías son válidas.
+Una afirmación por fila. Atribuye declaraciones. Para cada prueba incluye URL directa, medio, fecha y qué respalda o desmiente. Una contradicción requiere evidencia en contra. Distingue opiniones y predicciones de hechos. No inventes un contrapunto. Marca central=true solo en las afirmaciones que identifican el hecho principal del resumen o el hecho común de referencia. Para declaraciones distingue el hecho de declarar de lo que se afirma.
+En revision reserva solo las filas afectadas por acusaciones, datos sensibles o identidades dudosas. Una alerta lateral no afecta a otras filas ni debe aparecer en titular, etiquetas, pruebas o resumen.
+Usa riesgos exclusivamente para alertas que comprometen TODA la pieza, su autoría, la identidad central o la seguridad de enlazar el original. Si la alerta afecta al hecho central, inclúyela también en riesgos. Si solo afecta a una afirmación secundaria deja riesgos vacío. Las cautelas ordinarias van en limites.
+Devuelve enlace_publicable=true solo si el enlace, su ruta y el titular original son seguros y el hecho central es identificable sin exponer datos privados ni acusaciones. Si dudas marca false. Mantén fuera de los campos públicos toda información sensible, incluso en los enlaces. Las listas vacías son válidas.
 Añade datos_visuales solo cuando las cifras aporten contexto. Máximo dos series, 2 a 10 filas cada una. Usa tabla para cifras exactas, barras para magnitudes no negativas comparables con igual unidad, periodo y base. Usa como fuente por fila la URL literal del original o una evidencia citada. Nunca extrapoles. Deja [] si no aporta información."""
 verify+="""
 Para cada afirmación parcial o no comprobada escribe pregunta_pendiente con una pregunta precisa, el hecho o expediente y qué prueba falta. Para el resto usa cadena vacía. Consulta las preguntas previas y busca en la web evidencias nuevas. Rellena seguimiento solo si el nuevo artículo trata exactamente el mismo hecho, persona, mandato y periodo. Copia el id previo literal y una fuente de contraste citada en esta afirmación. Explica qué cambia. Un avance deja la duda abierta. Solo resuelta o refutada si existe respuesta documental directa. No enlaces por mera coincidencia de nombres, partido o etiquetas. Si no procede devuelve []. No abras preguntas por trámites futuros, relaciones o contexto si el hecho concreto ya está documentado."""
@@ -476,7 +481,7 @@ def static_files(url,html,host,access):
             if access.assets[link]:assets[link]=access.assets[link]
     return assets
 
-def second_read(url,access,log):
+def second_read(url,access,log,text=''):
     import lector
     import zlib
     host=urlsplit(url).hostname.removeprefix('www.')
@@ -495,7 +500,13 @@ def second_read(url,access,log):
             info['estado']='acceso suspendido'
             return None
         info['recursos']=len(assets)
-        visible=lector.render(url,html,assets)
+        if host=='efe.com':
+            # Comprobar la secuencia completa sobre párrafos visibles de la misma respuesta.
+            paragraphs=text.splitlines()
+            info['parrafos_html']=len(paragraphs)
+            visible=lector.render(url,html,assets,paragraphs)
+        else:
+            visible=lector.render(url,html,assets)
         text=visible.pop('text','')
         heading=visible.pop('titulo','')
         info.update(visible)
@@ -743,13 +754,41 @@ Usa solo los índices literales recibidos.""",
     audit['datos']=dict(indices=list(groups),grupos=list(groups.values())) if audit['bloques'] else {}
     return list(groups.values()),ok
 
+def global_alert(a):
+    # Las revisiones antiguas no distinguían el alcance de sus riesgos.
+    if a.get('riesgos'):return 'alerta general'
+    if 'enlace_publicable' in a and a['enlace_publicable'] is not True:return 'enlace reservado'
+    if any(c.get('central') is True and c.get('revision')!='publicable'
+           for c in a.get('afirmaciones',[])):return 'alerta en el hecho central'
+    return ''
+
+def core_sources(a):
+    return sorted({ref['url'] for c in a.get('afirmaciones',[])
+                   if c.get('central') is True and c.get('revision')=='publicable'
+                   and c.get('tipo') in ('hecho','declaración') and c.get('estado')=='respaldada'
+                   and not c.get('fuentes_en_contra')
+                   for ref in c.get('fuentes_a_favor',[])
+                   if ref.get('url')!=a['original'] and direct(ref.get('url',''))})
+
+def coverage_reason(a):
+    if a.get('lectura')!='completa':return 'lectura incompleta'
+    if a.get('patrimonio_privado'):return 'patrimonio privado'
+    alert=global_alert(a)
+    if alert:return alert
+    claims=a.get('afirmaciones',[])
+    if (a.get('enlace_publicable') is not True or a.get('riesgos')!=[]
+        or any(type(c.get('central')) is not bool for c in claims)):
+        return 'alcance de las alertas sin determinar'
+    return '' if core_sources(a) else 'sin hecho central publicable y respaldado'
+
 def safe_coverage(a):
-    return (a.get('lectura')=='completa' and not a.get('patrimonio_privado') and not a.get('riesgos')
-            and bool(a.get('afirmaciones')) and all(c.get('revision')=='publicable' for c in a['afirmaciones']))
+    return not coverage_reason(a)
 
 def coverage(a):
+    if not safe_coverage(a):raise ValueError('Cobertura no apta')
+    # Solo metadatos de enlace. Ninguna afirmación o alerta de la otra pieza.
     return dict(original=a['original'],publicacion=a['publicacion'],fecha=a['fecha'],
-                lectura='completa',mismo_hecho=True)
+                lectura='completa',mismo_hecho=True,enlace_publicable=True,pruebas_centrales=core_sources(a))
 
 def consolidate_verified(result,batch,meter):
     """Segunda comparación con resúmenes verificados, antes de la crónica y la entrega."""
@@ -764,7 +803,7 @@ def consolidate_verified(result,batch,meter):
             or not a.get('titular') or not a.get('resumen_publico') or not in_window(a.get('publicacion'),batch)):continue
         articles[i]=a
         cards.append(dict(indice=i,original=a['original'],publicacion=a['publicacion'],
-            titular=a['titular'][:300],resumen=a['resumen_publico'][:700],sin_alertas=safe_coverage(a)))
+            titular=a['titular'][:300],resumen=a['resumen_publico'][:700],cobertura_apta=safe_coverage(a)))
     if len(cards)<2:return
     index={'type':'integer'}
     pair=record(principal=index,otra=index,actor=s,accion=s,objeto=s,momento=s,
@@ -778,7 +817,7 @@ Ejemplo: una fecha aún sin fijar y el debate sobre esa misma fecha pueden descr
 Una convocatoria nueva, una votación posterior o una declaración independiente son hechos distintos.
 No mezcles magnitudes, horizontes, decisiones o fases diferentes del mismo expediente o informe.
 Si hay un avance, respuesta o dato sustancial propio marca novedad_distinta. En duda conserva ambas.
-Elige un único principal sin alertas por grupo. Prefiere la fuente más directa y completa. Compara
+Elige un único principal con cobertura_apta=true por grupo. Prefiere la fuente más directa y completa. Compara
 cada otra ficha directamente con ese principal, nunca por transitividad. Usa los índices originales.""",
             dict(desde=batch['desde'],corte=batch['corte'],fichas=cards),
             record(pares=array(pair)),stage='equivalencias',meter=meter)
@@ -1024,7 +1063,7 @@ def process_batch(batch,meter):
                     first=chosen['datos']
                     ref=dict(url=first['original'],pista=first.get('titular',candidates[first['original']][1]),
                              hecho=first.get('resumen_publico',''),fecha=first['publicacion'])
-                visible=second_read(url,access,log) if access.browser else None
+                visible=second_read(url,access,log,text) if access.browser else None
                 if log.get('chromium',{}).get('estado') in ('barrera visible','contenido limitado','DOM inestable',
                                                             'contenedor sin texto visible'):
                     text=''
@@ -1044,11 +1083,25 @@ def process_batch(batch,meter):
                 a['publicacion']=date.isoformat()
                 if re.search(r'declaraci[oó]n de bienes|patrimonio inmobiliario|inmuebles (?:declarados|en propiedad)',a.get('titular','')+' '+a.get('resumen_publico',''),re.I):
                     a['patrimonio_privado']=True
+                log['reservadas']=sum(c.get('revision')!='publicable' for c in a.get('afirmaciones',[]))
+                alert=global_alert(a)
+                if alert and not a.get('patrimonio_privado'):
+                    log['motivo']='Reserva global: '+alert
+                    continue
                 if chosen is None:
                     log['resultado']='verificada'
                     chosen=entry
                 elif not safe_coverage(a):
-                    log['motivo']='Cobertura reservada o sin afirmaciones publicables'
+                    log['motivo']='Cobertura reservada: '+coverage_reason(a)
+                elif not safe_coverage(first):
+                    if first.get('patrimonio_privado') or any(c.get('seguimiento') for c in first['afirmaciones']):
+                        log['motivo']='Principal reservado o con seguimiento propio'
+                    else:
+                        previous=next(t for t in attempts if t.get('resultado')=='verificada')
+                        previous['resultado']='sustituida'
+                        previous['motivo']='Principal sustituido: '+coverage_reason(first)
+                        chosen=entry
+                        log['resultado']='verificada'
                 else:
                     # Cobertura del hecho, nunca prueba automática de una afirmación.
                     first.setdefault('coberturas',[]).append(coverage(a))

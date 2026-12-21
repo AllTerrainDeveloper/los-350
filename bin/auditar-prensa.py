@@ -31,7 +31,8 @@ def audit(batch,report):
         print('Selección',originals[item['indice']]['url'],item['motivo'],sep=' | ')
     for item in report.get('intentos_verificacion',[]):
         print('Verificación',originals[item['indice']]['url'],'principal',item['principal'],
-              'texto local',item['texto_local'],'Chromium',item.get('chromium',{}),item.get('motivo',item.get('resultado')),sep=' | ')
+              'texto local',item['texto_local'],'Chromium',item.get('chromium',{}),
+              'afirmaciones reservadas',item.get('reservadas','—'),item.get('motivo',item.get('resultado')),sep=' | ')
     alt=report.get('alternativas',{})
     print('Alternativas, pistas y hechos encontrados',alt.get('pistas',0),alt.get('hechos',0))
     for source,error in report.get('fallos',[]):print('Fallo',source,error,sep=' | ')

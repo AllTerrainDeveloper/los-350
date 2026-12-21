@@ -47,6 +47,9 @@ final class Verificacion
 
     public static function publicar(array $a, string $fecha, array $lote=[]): ?array
     {
+        $conAlcance=array_key_exists('enlace_publicable',$a);
+        if($conAlcance && ($a['enlace_publicable']!==true||($a['riesgos']??null)!==[]
+            ||!empty($a['patrimonio_privado'])))return null;
         if(($a['version']??'')!=='1'||!self::url($a['original'])||!self::seguro($a['titular']??null)
             ||!self::seguro($a['resumen_publico']??null)||!self::seguro($a['medio']??null)
             ||!preg_match('/^\d{4}-\d{2}-\d{2}$/D',$a['fecha'])||$a['fecha']>$fecha
@@ -69,7 +72,10 @@ final class Verificacion
             }
         }
         $clasificada=false;
+        $centralRespaldada=false;
         foreach($a['afirmaciones']??[] as $c){
+            if($conAlcance && (!is_bool($c['central']??null)
+                ||($c['central']&&($c['revision']??'')!=='publicable')))return null;
             if(array_key_exists('partidos',$c))$clasificada=true;
             if($out['lectura']!=='completa'||($c['revision']??'')!=='publicable'||!self::seguro($c['afirmacion']??null)
                 ||!self::seguro($c['razon']??null)||!in_array($c['tipo']??'',['hecho','opinión','declaración','predicción'],true)){
@@ -93,6 +99,8 @@ final class Verificacion
                 ||($estado==='parcial'&&!$urls))$estado='no comprobada';
             if($estado!=='no verificable'&&$fila['fuentes_a_favor']&&$fila['fuentes_en_contra'])$estado='parcial';
             $fila['estado']=$estado;
+            if($conAlcance && $c['central'] && $estado==='respaldada'
+                && in_array($c['tipo'],['hecho','declaración'],true))$centralRespaldada=true;
             if(in_array($estado,['parcial','no comprobada'],true) && self::seguro($c['pregunta_pendiente']??null)){
                 $fila['pregunta']=$c['pregunta_pendiente'];
             }
@@ -113,21 +121,26 @@ final class Verificacion
         }
         if($clasificada)$out['archivo_partidos']=$lote['archivo']??'';
         $out['boe']=['estado'=>'no accesible','documentos'=>[]];
-        if($out['reservadas']||!empty($a['riesgos'])||$out['lectura']!=='completa')return $out;
+        if(!empty($a['riesgos'])||$out['lectura']!=='completa')return $out;
         // Una cobertura adicional no acredita por sí sola ninguna afirmación.
         $vistos=[$a['original']=>true];
-        foreach(is_array($a['coberturas']??null)?$a['coberturas']:[] as $otra){
+        $otras=$centralRespaldada && is_array($a['coberturas']??null)?$a['coberturas']:[];
+        foreach($otras as $otra){
             if(!is_array($otra)||($otra['mismo_hecho']??false)!==true||($otra['lectura']??'')!=='completa'
+                ||($otra['enlace_publicable']??false)!==true||!is_array($otra['pruebas_centrales']??null)
                 ||!empty($otra['riesgos'])||!empty($otra['patrimonio_privado'])
                 ||!self::url($otra['original']??null)||isset($vistos[$otra['original']])
                 ||!Edicion::enVentana($otra,$lote))continue;
             $url=$otra['original'];
+            // Comprobar el respaldo del enlace sin añadirlo a las pruebas del principal.
+            if(!array_filter($otra['pruebas_centrales'],fn($ref)=>$ref!==$url && self::url($ref,true)))continue;
             $host=Fuentes::dominio($url);
             $nombre=Fuentes::MEDIOS[$host][0]??Fuentes::OTRAS[$host][0]??null;
             if(!$nombre)continue;
             $vistos[$url]=true;
             $out['coberturas'][]=['original'=>$url,'medio'=>$nombre,'publicacion'=>$otra['publicacion']];
         }
+        if($out['reservadas'])return $out;
         $boe=$a['boe']??[];
         foreach($boe['documentos']??[] as $doc){
             if(!self::url($doc['url'])||!in_array(parse_url($doc['url'],PHP_URL_HOST),['boe.es','www.boe.es'])

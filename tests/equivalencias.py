@@ -14,8 +14,9 @@ class Equivalencias(unittest.TestCase):
             url='https://'+host+'/articulo'
             self.urls.append(url)
             self.rows.append(dict(original=url,publicacion=self.batch['corte'],fecha='2026-12-19',
-                titular='Titular '+str(i),lectura='completa',riesgos=[],resumen_publico='El calendario sigue abierto.',
-                afirmaciones=[dict(revision='publicable',seguimiento=[],fuentes_a_favor=[])]))
+                titular='Titular '+str(i),lectura='completa',riesgos=[],enlace_publicable=True,resumen_publico='El calendario sigue abierto.',
+                afirmaciones=[dict(central=True,revision='publicable',tipo='hecho',estado='respaldada',seguimiento=[],
+                                    fuentes_a_favor=[dict(url='https://www.congreso.es/calendario')])]))
         self.result=dict(originales_en_ventana=[dict(url=u) for u in self.urls],fallos=[],
                          rastreo=dict(busquedas=[]),analisis=[dict(datos=a) for a in self.rows])
 
@@ -36,7 +37,30 @@ class Equivalencias(unittest.TestCase):
         self.assertEqual(len(self.result['analisis']),1)
         self.assertEqual([x['original'] for x in self.rows[0]['coberturas']],[self.urls[1],self.urls[3]])
         self.assertEqual([v['publica'] for v in self.result['rastreo']['equivalencias']],[True,False])
-        self.assertFalse(self.rows[0]['afirmaciones'][0]['fuentes_a_favor'])
+        self.assertEqual(self.rows[0]['afirmaciones'][0]['fuentes_a_favor'],[dict(url='https://www.congreso.es/calendario')])
+
+    def test_alerta_lateral_en_ambas_piezas(self):
+        for row in self.rows[:2]:
+            row['afirmaciones'].append(dict(central=False,revision='sensible',afirmacion='Texto privado'))
+        self.group(self.pair(0,1))
+        ref=self.rows[0]['coberturas'][0]
+        self.assertEqual(ref['original'],self.urls[1])
+        self.assertNotIn('Texto privado',str(ref))
+        self.assertEqual(ref['pruebas_centrales'],['https://www.congreso.es/calendario'])
+        self.assertFalse(p.story_sources([dict(datos=self.rows[0])]))
+
+    def test_reservar_enlace_inseguro_o_hecho_sin_contraste(self):
+        a=self.rows[0]
+        for change in (dict(enlace_publicable=False),dict(riesgos=['global']),dict(lectura='parcial'),
+                       dict(patrimonio_privado=True),dict(afirmaciones=[])):
+            self.assertFalse(p.safe_coverage(dict(a,**change)))
+        for change in (dict(central=False),dict(central=None),dict(revision='identidad dudosa'),
+                       dict(estado='no comprobada'),dict(tipo='opinión'),dict(fuentes_a_favor=[]),
+                       dict(fuentes_a_favor=[dict(url=a['original'])]),dict(fuentes_en_contra=[dict(url=self.urls[2])])):
+            other=dict(a,afirmaciones=[dict(a['afirmaciones'][0],**change)])
+            with self.assertRaises(ValueError):p.coverage(other)
+        alert=dict(a,afirmaciones=a['afirmaciones']+[dict(central=True,revision='acusación')])
+        self.assertFalse(p.safe_coverage(alert))
 
     def test_no_fusionar_por_tema_o_tramite(self):
         self.group(self.pair(0,1,relacion='tema común'),self.pair(0,2,relacion='otro trámite'),

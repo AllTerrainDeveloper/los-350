@@ -62,8 +62,11 @@ class Verificador(unittest.TestCase):
             a=dict(original=urls[i],fecha='2026-12-17' if i==0 and not complete else batch['fecha'],
                    lectura='parcial' if i==0 and not complete else 'completa',boe={},afirmaciones=[])
             if complete:
-                a.update(riesgos=[],afirmaciones=[dict(revision='publicable',estado='respaldada',
-                    fuentes_a_favor=[dict(url='https://www.congreso.es/acuerdo')],fuentes_en_contra=[])])
+                a.update(riesgos=[],enlace_publicable=True,afirmaciones=[dict(central=True,tipo='hecho',revision='publicable',estado='respaldada',
+                    fuentes_a_favor=[dict(url='https://www.congreso.es/acuerdo')],fuentes_en_contra=[]),
+                    dict(central=False,revision='sensible',estado='no comprobada',fuentes_a_favor=[],fuentes_en_contra=[])])
+                if i==0 and risk:a['riesgos']=['alerta de toda la noticia']
+                if i==0 and no_evidence:a['afirmaciones'][0]['fuentes_a_favor']=[]
             if i:
                 self.assertEqual(data['referencia']['url'],urls[0])
                 self.assertIn('mismo_hecho',schema['required'])
@@ -87,6 +90,7 @@ class Verificador(unittest.TestCase):
 
         recovery=False
         complete=True
+        risk=no_evidence=False
         report=p.process(batch)
         self.assertEqual(len(report['analisis']),1)
         first=report['analisis'][0]['datos']
@@ -94,6 +98,16 @@ class Verificador(unittest.TestCase):
         self.assertEqual([x['original'] for x in first['coberturas']],[urls[2]])
         self.assertEqual(report['medios']['publico.es']['rastreo']['coberturas'],1)
         self.assertNotIn(urls[2],str(first['afirmaciones']))
+        self.assertEqual(report['intentos_verificacion'][-1]['reservadas'],1)
+        risk=True
+        report=p.process(batch)
+        self.assertEqual(report['analisis'][0]['datos']['original'],urls[2])
+        self.assertIn('Reserva global',report['intentos_verificacion'][0]['motivo'])
+        risk=False
+        no_evidence=True
+        report=p.process(batch)
+        self.assertEqual(report['analisis'][0]['datos']['original'],urls[2])
+        self.assertEqual(report['intentos_verificacion'][0]['resultado'],'sustituida')
 
     @patch.object(p,'agent')
     def test_segunda_lectura_de_descartes(self,agent):

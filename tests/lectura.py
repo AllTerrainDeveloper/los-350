@@ -95,6 +95,26 @@ class Lectura(unittest.TestCase):
             self.assertIsNone(p.second_read(url,a,{}))
         render.assert_not_called()
 
+    @patch.object(lector,'render')
+    @patch.object(p,'fetch_page')
+    def test_dom_efe(self,get,render):
+        a=p.Access(None)
+        a.browser=True
+        a.rules['efe.com']=None
+        url='https://efe.com/espana/ejemplo/'
+        paragraph='Contenido de prueba de la agencia. '*6
+        get.return_value=self.meta+'<div id="post__body"><p>'+paragraph+'</p><p>'+paragraph+'Fin.</p></div>'
+        p.published(url,'efe.com',self.batch,a)
+        render.return_value=dict(estado='visible',contenedor='efe: párrafos coincidentes',
+                                 text=paragraph+'Fin.',titulo='Titular privado')
+        log={}
+        article=p.second_read(url,a,log,a.texts[url])
+        self.assertEqual(render.call_args.args[3],[paragraph.strip(),paragraph+'Fin.'])
+        self.assertEqual(log['chromium']['parrafos_html'],2)
+        self.assertEqual(article['texto'],paragraph+'Fin.')
+        self.assertNotIn('Titular privado',str(log))
+        self.assertNotIn('Contenido de prueba',str(log))
+
     @patch.object(p,'integrity',return_value={})
     @patch.object(lector,'render')
     @patch.object(p,'fetch_page')

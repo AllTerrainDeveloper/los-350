@@ -19,6 +19,14 @@ $noticia['afirmaciones']=[$claim,['revision'=>'acusación','afirmacion'=>'privad
 $a=Verificacion::publicar($noticia,$fecha);
 comprobar($a['afirmaciones'][0]['estado']==='no comprobada','Sin pruebas no hay contradicción');
 comprobar($a['reservadas']===1&&!str_contains(json_encode($a),'privada'),'Separación de contenido sensible');
+$scoped=$noticia+['enlace_publicable'=>true];
+$scoped['afirmaciones'][0]['central']=true;
+$scoped['afirmaciones'][1]['central']=false;
+comprobar(Verificacion::publicar($scoped,$fecha)['reservadas']===1,'Alerta de una afirmación secundaria');
+comprobar(Verificacion::publicar(array_replace($scoped,['riesgos'=>['alerta general']]),$fecha)===null,'Reserva global');
+comprobar(Verificacion::publicar(array_replace($scoped,['enlace_publicable'=>false]),$fecha)===null,'URL reservada');
+$scoped['afirmaciones'][1]['central']=true;
+comprobar(Verificacion::publicar($scoped,$fecha)===null,'Identidad o hecho central comprometido');
 $db->prepare("INSERT INTO noticias VALUES('a',?,?,?,1)")->execute([$a['original'],$fecha,json_encode($a)]);
 Verificacion::registrar($db,'a',$a,$fecha);
 Verificacion::registrar($db,'a',$a,$fecha);
