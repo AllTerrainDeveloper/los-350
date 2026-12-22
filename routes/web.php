@@ -71,6 +71,7 @@ function page350($section,$id=null){
     }
     if ($section !== 'investiga') $votes=array_filter($votes,fn($a)=>$match($a['titulo'].' '.$a['fecha']));
     $page=max(1,min(1000,request()->integer('pagina',1)));
+    if($section==='actualidad')$consulta=App\Etiquetas::actualidad($q,request()->string('medio')->toString(),request()->integer('pagina',1));
     if($section==='explorar'){
         $consulta=(new App\Explorador)->consultar($leg,$q,$page);
         if(isset($consulta['conexiones']))return response()->json($consulta,200,[

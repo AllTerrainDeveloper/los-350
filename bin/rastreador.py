@@ -9,7 +9,7 @@ from zoneinfo import ZoneInfo
 from email.utils import parsedate_to_datetime
 
 # Portada canónica. La sección y los canales se descubren en los enlaces del editor.
-WWW=set('elsaltodiario.com eldiario.es publico.es larazon.es elespanol.com europapress.es lavozdegalicia.es lavanguardia.com rtve.es congreso.es boe.es'.split())
+WWW=set('20minutos.es cope.es eldebate.com elindependiente.com elnacional.cat ondacero.es elsaltodiario.com eldiario.es publico.es larazon.es elespanol.com europapress.es lavozdegalicia.es lavanguardia.com rtve.es congreso.es boe.es'.split())
 BOT='Los350/1.0'
 WINDOW_SECONDS=2*60*60
 MAX_ORIGINALS=100
@@ -49,6 +49,9 @@ class Links(HTMLParser):
 
 # Listas públicas. Solo se sigue la paginación anunciada por el medio.
 LATEST={
+    '20minutos.es':'ultimas-noticias/', 'cope.es':'actualidad/espana',
+    'eldebate.com':'ultimas-noticias-del-dia/', 'elindependiente.com':'ultimas-noticias/',
+    'elnacional.cat':'es/politica.html', 'ondacero.es':'noticias/',
     'okdiario.com':'ultimas-noticias/', 'theobjective.com':'ultimas-noticias/',
     'eldiario.es':'ultimas-noticias/', 'elpais.com':'ultimas-noticias/',
     'publico.es':'ultimas-noticias', 'larazon.es':'ultimas-noticias/',
@@ -75,6 +78,8 @@ def continuation(root,current,page,number):
             or re.search(r'[\s\\\x00-\x1f]',href)):continue
         target=parts.path.rstrip('/')
         if target in paths and not parts.query:return url
+        if root=='https://www.elnacional.cat/es/politica.html' and target==path and parts.query==f'_page={number}':
+            return url
         if target==path and re.fullmatch(rf'(?:page|pagina|paged|p)={number}',parts.query):return url
     # El enlace del día 19, por ejemplo, apunta al día 2 en lugar de su página 2.
     # Mantener año, mes y día de la hemeroteca. No generar páginas si falta el enlace.
@@ -296,6 +301,12 @@ def discover(host,batch,clues,access,fetch,politics,in_window,keywords,stats):
         try:latest_feeds=walk_latest(host,latest,batch,get,add,stats)
         except (ValueError,AssertionError,RecursionError) as error:
             stats['ultimas']['fin']=type(error).__name__
+    if host=='publico.es' and base+'politica' in (url for _,url in sections):
+        # La lista general solo muestra 30 enlaces. Política sí anuncia páginas sucesivas.
+        detail={}
+        walk_latest(host,base+'politica',batch,get,add,detail)
+        stats['politica']=detail['ultimas']
+        sections=[]
     sections=[entry for entry in sections if entry[1]!=latest]
     if sections:
         section=min(sections)[1]
@@ -407,6 +418,11 @@ class Article(HTMLParser):
             or re.search(r'comment|comentario|related|relacionad|newsletter|advert|publicidad|recomendad|social-share|sr-only|visually-hidden|article-body__adv|div_equipo|sharedaddy|wp-block-latest-posts',label))
         if ep:
             editorial=a.get('id')=='CuerpoNoticia' and a.get('itemprop')=='articleBody'
+        elif self.host in ('20minutos.es','cope.es','eldebate.com'):
+            classes=a.get('class','').split()
+            editorial='c-detail__body' in classes and (self.host!='cope.es' or 'main__body' in classes)
+        elif self.host=='ondacero.es':
+            editorial='articleContent' in a.get('class','').split()
         elif self.host=='elespanol.com':
             editorial=a.get('id')=='article-body-content' or 'article-body__content' in a.get('class','').split()
         else:

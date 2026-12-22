@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>@if($section==='bienes')Registro de bienes · @endif @if($section==='metodo')Metodología · @endif @if($section==='explorar')Explorar datos · @endif @if($section==='partidos'){{ $consulta['sigla'] ?? 'Partidos' }} · @endif @if($section==='grupos'){{ $consulta['actual']['nombre'] ?? 'Grupos parlamentarios' }} · @endif{{ $p['nombreCompleto'] ?? $v['titulo'] ?? 'Los 350' }} · Control ciudadano del Congreso</title>
-<link rel="icon" href="/mark.svg?v=4"><link rel="stylesheet" href="/estilo.css?v=16"><script defer src="/sitio.js?v=6"></script></head>
+<link rel="icon" href="/mark.svg?v=4"><link rel="stylesheet" href="/estilo.css?v=17"><script defer src="/sitio.js?v=6"></script></head>
 <body>
 <header><div class="wrap bar">
 <a class="logo" href="/"><img src="/mark.svg?v=4" alt="">LOS 350</a>
@@ -63,26 +63,7 @@
 @elseif($section==='verificacion')
 @include('verificacion',['f'=>$consulta])
 @elseif($section==='actualidad')
-<h2>ACTUALIDAD</h2>
-<p>Prensa y documentos originales · <a href="{{$base}}/metodo#fuentes">Fuentes y orientación editorial ↗</a></p>
-<form class="filters"><input aria-label="Etiquetas separadas por comas" name="q" value="{{$q}}" maxlength="120" placeholder="Congreso, elecciones, investidura"><button>Buscar →</button></form>
-<p>Separa los conceptos con comas o utiliza #. Los artículos con más coincidencias aparecen primero.</p>
-@if($q)<a href="{{$base}}/actualidad">Limpiar búsqueda</a>@endif
-@forelse(App\Etiquetas::buscar($q) as $news)
-<article class="article news">
-<small>{{fecha($news['fecha'])}} @isset($news['publicacion']) · {{substr($news['publicacion'],11,5)}} Madrid @endisset · {{$news['medio']}} @if($q) · {{count($news['matches'])}} coincidencias @endif</small>
-<h3><a href="{{$news['original']}}">{{$news['titular']}} ↗</a></h3>
-<p>{{$news['contexto']}}</p>
-@include('enlace',['item'=>$news])
-<a href="{{$news['original']}}">Leer original en {{$news['medio']}} ↗</a>
-@if(isset($news['documento'])) · <a href="{{$news['documento']}}">Contrastar con el BOE ↗</a>@endif
-<div class="tags">@foreach($news['etiquetas'] as $tag)<a href="?q={{urlencode($tag)}}">#{{$tag}}</a>@endforeach</div>
-</article>
-@empty<p>Sin coincidencias en las noticias revisadas.</p>@endforelse
-<h2 id="cronicas">CRÓNICAS</h2>
-@foreach(App\Cronica::ultimas() as $story)
-@include('cronica',['story'=>$story])
-@endforeach
+@include('actualidad')
 @elseif($section==='diputado')
 @php($pat=$p['patrimonio'])
 <h2>{{$p['nombreCompleto']}}</h2>

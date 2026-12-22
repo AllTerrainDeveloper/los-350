@@ -1,14 +1,25 @@
 from html import unescape
 import re
-import sys
+import sys,time
 from urllib.request import urlopen
 
 base=sys.argv[1].rstrip('/')
 def page(path):
+    time.sleep(.55)
     with urlopen(base+path,timeout=12) as res:
         return res.read().decode()
-root=page('/xv/actualidad')
-links=set(re.findall(r'href="(/xv/verificacion/[a-f0-9]{64})"',root))
+path='/xv/actualidad'
+links=set()
+seen=set()
+while path:
+    assert path not in seen
+    seen.add(path)
+    root=page(path)
+    current=re.findall(r'href="(/xv/verificacion/[a-f0-9]{64})"',root)
+    assert 0<len(current)<=12 and len(set(current))==len(current) and not links.intersection(current),path
+    links.update(current)
+    nxt=re.search(r'rel="next" href="(/xv/actualidad\?[^"]+)"',root)
+    path=unescape(nxt[1]).split('#')[0] if nxt else None
 assert len(links)>=6,len(links)
 chart=pending=related=0
 for link in links:

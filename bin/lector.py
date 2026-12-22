@@ -69,6 +69,12 @@ READ_DOM=r"""function(paragraphs) {
    'europapress.es':['#NoticiaPrincipal #CuerpoNoticia','#CuerpoNoticia[itemprop=articleBody]'],
    'elespanol.com':['#article-body-content','.article-body__content'],
    'efe.com':['main article .entry-content','main article .wp-block-post-content','article .entry-content','article .wp-block-post-content','.entry-content','.wp-block-post-content','article .post-content','article .article__content'],
+   '20minutos.es':['.c-detail__body'],
+   'cope.es':['.c-detail__body.main__body'],
+   'eldebate.com':['.c-detail__body'],
+   'elindependiente.com':['#noticia-completa','.article-content'],
+   'elnacional.cat':['.c-mainarticle__body','.c-mainarticle__content','.article-content'],
+   'ondacero.es':['article .articleContent'],
    'theobjective.com':['.tno-general-single__article__main__content.tno-single-content']
  }[host]||[];
  const shown=e=>e.checkVisibility({opacityProperty:true,visibilityProperty:true})&&e.getClientRects().length;

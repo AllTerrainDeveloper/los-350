@@ -59,7 +59,7 @@ foreach(['votaciones Congreso','diputados declaración bienes inmuebles','promes
     $queries[]=['tema',[$topic],$topic.' España'];
 foreach(array_chunk(array_keys($parties),3) as $chunk)
     $queries[]=['partidos',$chunk,'("'.implode('" OR "',$chunk).'") Congreso'];
-$hosts=explode(' ','elpais.com eldiario.es publico.es infolibre.es elperiodico.com elmundo.es abc.es larazon.es elespanol.com okdiario.com theobjective.com elsaltodiario.com efe.com europapress.es elconfidencial.com civio.es maldita.es boe.es congreso.es lavozdegalicia.es lavanguardia.com elcorreo.com rtve.es');
+$hosts=explode(' ','elpais.com eldiario.es publico.es infolibre.es elperiodico.com elmundo.es abc.es larazon.es elespanol.com okdiario.com theobjective.com elsaltodiario.com efe.com europapress.es elconfidencial.com civio.es maldita.es boe.es congreso.es lavozdegalicia.es lavanguardia.com elcorreo.com rtve.es 20minutos.es cadenaser.com cope.es eldebate.com huffingtonpost.es elindependiente.com elnacional.cat ondacero.es vozpopuli.com');
 foreach($hosts as $host)$queries[]=['medio',[$host],"site:$host (Congreso OR diputados OR política)"];
 $articles=[];$coverage=[];
 $ventana=' when:'.max(1,(int)ceil(($inicio-$desde)/3600)).'h';

@@ -250,3 +250,24 @@ nav{gap:clamp(12px,2vw,32px);flex-wrap:wrap}
 .fila-bienes{grid-template-columns:2fr 1fr 1.6fr 1fr;border-top:1px solid;padding:15px 0;margin:0;text-decoration:none;align-items:center}
 .fila-bienes span:last-child{text-decoration:underline}
 @media(max-width:800px){.resumen-bienes,.fila-bienes{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;font-size:15px}.fila-bienes span:first-child,.fila-bienes span:last-child{grid-column:1/-1}.bienes-filtro input{min-width:0}}
+
+.hemeroteca{display:grid;grid-template-columns:2fr 1fr auto auto;align-items:end;gap:14px}
+.hemeroteca label{font:14px Plex,monospace;min-width:0}
+.hemeroteca :is(input,select){display:block;width:100%;margin-top:7px;min-width:0;height:48px}
+.hemeroteca a{align-self:end;line-height:48px}
+.resumen-prensa{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;border-bottom:3px solid;margin-top:30px;padding:12px 0;scroll-margin-top:12px;font-size:15px}
+.rejilla-prensa{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:4%}
+.rejilla-prensa .news{overflow-wrap:anywhere;max-width:none;min-width:0}
+.rejilla-prensa .news p{font-size:18px;margin:12px 0}
+.rejilla-prensa .news h3{font-size:clamp(23px,2.1vw,32px)}
+.temas-prensa{margin:12px 0 0;padding:0;border:0}
+.otras-fuentes{font-size:15px}
+.rejilla-prensa .tags a{font-size:13px;max-width:100%}
+#paginas{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;align-items:center;padding:24px 0;order:initial;border:0}
+#paginas :is(a,strong){padding:10px;min-width:42px;text-align:center;font:16px Plex,monospace;border:1px solid}
+#paginas :is(strong,a:hover){background:var(--ink);color:var(--paper)}
+#cronicas{margin:38px 0 16px}
+.archivo-cronica{margin:0;padding:16px 0}
+.archivo-cronica summary{font:700 18px/1.45 Arial;text-transform:none;letter-spacing:0}
+@media(max-width:850px){.hemeroteca{grid-template-columns:1fr 1fr}.hemeroteca a{text-align:center}.rejilla-prensa{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:540px){.hemeroteca{grid-template-columns:minmax(0,1fr)}.hemeroteca a{line-height:30px}#paginas a[rel]{flex:1 0 100%}}

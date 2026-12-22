@@ -36,7 +36,7 @@ final class Verificacion
             ||strlen(parse_url($url,PHP_URL_PATH)??'')<3)return false;
         $domain=preg_replace('/^www\./','',strtolower(parse_url($url,PHP_URL_HOST)));
         if($prueba && in_array($domain,['consilium.europa.eu','mapa.gob.es','intef.es','educacionfpydeportes.gob.es','cadenaser.com'],true))return true;
-        return in_array($domain,explode(' ','elpais.com eldiario.es publico.es infolibre.es elperiodico.com elmundo.es abc.es larazon.es elespanol.com okdiario.com theobjective.com elsaltodiario.com efe.com europapress.es elconfidencial.com civio.es maldita.es lavozdegalicia.es lavanguardia.com elcorreo.com rtve.es boe.es congreso.es senado.es lamoncloa.gob.es ine.es juntaelectoralcentral.es poderjudicial.es tribunalconstitucional.es hacienda.gob.es seguridadsocial.gob.es inclusion.gob.es economia.gob.es interior.gob.es bancodeespana.es bde.es europarl.europa.eu eur-lex.europa.eu'),true);
+        return in_array($domain,explode(' ','elpais.com eldiario.es publico.es infolibre.es elperiodico.com elmundo.es abc.es larazon.es elespanol.com okdiario.com theobjective.com elsaltodiario.com efe.com europapress.es elconfidencial.com civio.es maldita.es lavozdegalicia.es lavanguardia.com elcorreo.com rtve.es 20minutos.es cadenaser.com cope.es eldebate.com huffingtonpost.es elindependiente.com elnacional.cat ondacero.es vozpopuli.com boe.es congreso.es senado.es lamoncloa.gob.es ine.es juntaelectoralcentral.es poderjudicial.es tribunalconstitucional.es hacienda.gob.es seguridadsocial.gob.es inclusion.gob.es economia.gob.es interior.gob.es bancodeespana.es bde.es europarl.europa.eu eur-lex.europa.eu'),true);
     }
 
     private static function seguro($texto): bool

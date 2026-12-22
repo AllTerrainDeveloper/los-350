@@ -30,6 +30,35 @@ class Paginacion(unittest.TestCase):
         r.walk_latest(host,base+r.LATEST[host],self.batch,get,self.found.__setitem__,self.stats)
         return self.stats['ultimas']
 
+    def test_nuevas_listas(self):
+        for host,second in [('elnacional.cat','es/politica.html?_page=2'),('cope.es','actualidad/espana/2')]:
+            with self.subTest(host=host):
+                pages={r.LATEST[host]:card('/nueva',self.batch['corte'])+next_page('/'+second),
+                       second:card('/anterior',self.batch['desde'])}
+                self.assertEqual(self.walk(host,pages)['fin'],'corte alcanzado')
+                self.assertEqual(self.called[-1],second)
+
+    def test_politica_publico(self):
+        base='https://www.publico.es/'
+        pages={'':'<a href="/politica">Política</a>', 'ultimas-noticias':card('/primera'),
+               'politica':card('/segunda')+next_page('/politica/2'),
+               'politica/2':card('/anterior',self.batch['desde'])}
+        def fetch(url,*args):return pages.get(url[len(base):],'')
+        rows=r.discover('publico.es',self.batch,[],prensa.Access(None),fetch,prensa.POLITICS,
+                        prensa.in_window,prensa.keywords,self.stats)
+        self.assertEqual({u for u,_ in rows},{base+'primera',base+'segunda'})
+        self.assertEqual(self.stats['politica']['fin'],'corte alcanzado')
+
+    def test_cuerpos_nuevos(self):
+        for host,classes in [('cope.es','c-detail__body main__body'),('20minutos.es','c-detail__body'),
+                             ('eldebate.com','c-detail__body'),('ondacero.es','articleContent')]:
+            body='<p>'+('Texto del artículo. '*10)+'</p>'
+            html=f'<article><div class="{classes}">{body*2}</div><p>También te interesa</p></article>'
+            text=r.public_text(html,host)
+            self.assertEqual(text.count('Texto del artículo'),20)
+            self.assertNotIn('También',text)
+            self.assertFalse(r.public_text('<div class="paywall"></div>'+html,host))
+
     def test_todas_las_fuentes_permitidas(self):
         news=prensa.CRONICA_HOSTS-{'congreso.es','boe.es','lamoncloa.gob.es'}-prensa.RESTRICTED
         self.assertEqual(news,set(r.LATEST)|set(r.LATEST_FEED))

@@ -9,7 +9,7 @@ class Cronica {
         if(empty($story['titulo'])||count($story['parrafos']??[])<2||!self::neutral($story['titulo']))return null;
         $reviews=[];
         foreach($batch['analisis'] as $entry)$reviews[$entry['datos']['original']]=$entry['datos'];
-        $allowed=explode(' ','elpais.com eldiario.es publico.es infolibre.es elperiodico.com elmundo.es abc.es larazon.es elespanol.com okdiario.com theobjective.com elsaltodiario.com efe.com europapress.es elconfidencial.com civio.es maldita.es lavozdegalicia.es lavanguardia.com elcorreo.com rtve.es');
+        $allowed=explode(' ','elpais.com eldiario.es publico.es infolibre.es elperiodico.com elmundo.es abc.es larazon.es elespanol.com okdiario.com theobjective.com elsaltodiario.com efe.com europapress.es elconfidencial.com civio.es maldita.es lavozdegalicia.es lavanguardia.com elcorreo.com rtve.es 20minutos.es cadenaser.com cope.es eldebate.com huffingtonpost.es elindependiente.com elnacional.cat ondacero.es vozpopuli.com');
         $check=function($url)use($allowed){
             $host=preg_replace('/^www\./','',parse_url($url,PHP_URL_HOST)??'');
             return strlen($url)<=2048 && filter_var($url,FILTER_VALIDATE_URL) && str_starts_with($url,'https://')

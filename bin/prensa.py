@@ -34,7 +34,7 @@ paragraph=record(texto=s,original=s,ambito=enum('nacional','regional'),impacto_n
     consecuencia=enum('derechos','presupuesto','servicios públicos','legislación','mayoría parlamentaria','instituciones','control público','otra'),
     sensible={'type':'boolean'},evidencias=array(s))
 # Misma lista cerrada que App\Cronica. Hostinger vuelve a comprobar cada enlace.
-CRONICA_HOSTS=set("""elpais.com eldiario.es publico.es infolibre.es elperiodico.com elmundo.es abc.es larazon.es elespanol.com okdiario.com theobjective.com elsaltodiario.com efe.com europapress.es elconfidencial.com civio.es maldita.es lavozdegalicia.es lavanguardia.com elcorreo.com rtve.es boe.es congreso.es lamoncloa.gob.es""".split())
+CRONICA_HOSTS=set("""elpais.com eldiario.es publico.es infolibre.es elperiodico.com elmundo.es abc.es larazon.es elespanol.com okdiario.com theobjective.com elsaltodiario.com efe.com europapress.es elconfidencial.com civio.es maldita.es lavozdegalicia.es lavanguardia.com elcorreo.com rtve.es 20minutos.es cadenaser.com cope.es eldebate.com huffingtonpost.es elindependiente.com elnacional.cat ondacero.es vozpopuli.com boe.es congreso.es lamoncloa.gob.es""".split())
 
 def story_url(url):
     try:
@@ -274,7 +274,7 @@ def outlets(batch):
             if kind=='medio' and ids and re.fullmatch(r'[a-z0-9.-]+\.[a-z]+',ids[0])}
 
 # Restricciones observadas en la búsqueda web. Revisar al cambiar sus políticas.
-RESTRICTED={'abc.es','elmundo.es','infolibre.es','elperiodico.com','elcorreo.com','elconfidencial.com'}
+RESTRICTED={'cadenaser.com','huffingtonpost.es','vozpopuli.com','abc.es','elmundo.es','infolibre.es','elperiodico.com','elcorreo.com','elconfidencial.com'}
 POLITICS=re.compile(r'\b(?:pp|psoe|vox|pnv|erc|junts|sumar|podemos|bildu|bng|upn|boe|ley|iva|irpf|ue|sánchez|feijóo|abascal|yolanda|puigdemont)\b|congres|diputad|parlament|senad|ministr|gobierno|moncloa|presupuest|decreto|votaci|eleccion|fiscal|tribunal|suprem|constituci|reforma|corrup|presiden|financiaci|pensio|impuesto|amnist|comisi[oó]n|investidura|nacional|ejecutivo|legisla|estatal|polític|judicial|audiencia|coalici|portavoz|sanidad|vivienda|autonom|inmigra|monarqu|defensa',re.I)
 
 def hints(batch,host,index):

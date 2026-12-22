@@ -31,6 +31,6 @@
 </table>
 </div>
 @endforeach
-<p>Estas son las 23 fuentes del rastreo habitual. Un cero significa que el archivo público no registra ese uso. Otras pruebas, como sentencias o informes del Tribunal de Cuentas, se enlazan directamente en la ficha correspondiente.</p>
+<p>Estas son las {{count(App\Fuentes::MEDIOS)+count(App\Fuentes::OTRAS)}} fuentes del rastreo habitual. Un cero significa que el archivo público no registra ese uso. Otras pruebas, como sentencias o informes del Tribunal de Cuentas, se enlazan directamente en la ficha correspondiente.</p>
 <a href="{{$base}}/actualidad">Consultar noticias y verificaciones →</a>
 </section>
