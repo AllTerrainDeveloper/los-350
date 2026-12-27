@@ -75,6 +75,7 @@ READ_DOM=r"""function(paragraphs) {
    'elindependiente.com':['#noticia-completa','.article-content'],
    'elnacional.cat':['.c-mainarticle__body','.c-mainarticle__content','.article-content'],
    'ondacero.es':['article .articleContent'],
+   'vozpopuli.com':['.post-container'],
    'theobjective.com':['.tno-general-single__article__main__content.tno-single-content']
  }[host]||[];
  const shown=e=>e.checkVisibility({opacityProperty:true,visibilityProperty:true})&&e.getClientRects().length;

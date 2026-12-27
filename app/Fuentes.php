@@ -4,8 +4,8 @@ namespace App;
 final class Fuentes
 {
     const EURO='https://www.eurotopics.net/en/149427/spain-digitalisation-diversification-politicisation';
-    const RESTRINGIDOS=['abc.es','elconfidencial.com','elcorreo.com','elmundo.es','elperiodico.com','infolibre.es',
-        'cadenaser.com','huffingtonpost.es','vozpopuli.com'];
+    const RESTRINGIDOS=['elperiodico.com','cadenaser.com','huffingtonpost.es'];
+    const CANAL_OFICIAL=['abc.es','elconfidencial.com','elcorreo.com','elmundo.es','infolibre.es','elpais.com'];
     const MEDIOS=[
         '20minutos.es'=>['20 Minutos'],
         'cadenaser.com'=>['Cadena SER'],

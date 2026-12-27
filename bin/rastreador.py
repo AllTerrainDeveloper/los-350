@@ -9,7 +9,7 @@ from zoneinfo import ZoneInfo
 from email.utils import parsedate_to_datetime
 
 # Portada canónica. La sección y los canales se descubren en los enlaces del editor.
-WWW=set('20minutos.es cope.es eldebate.com elindependiente.com elnacional.cat ondacero.es elsaltodiario.com eldiario.es publico.es larazon.es elespanol.com europapress.es lavozdegalicia.es lavanguardia.com rtve.es congreso.es boe.es'.split())
+WWW=set('vozpopuli.com abc.es elcorreo.com elmundo.es infolibre.es elconfidencial.com 20minutos.es cope.es eldebate.com elindependiente.com elnacional.cat ondacero.es elsaltodiario.com eldiario.es publico.es larazon.es elespanol.com europapress.es lavozdegalicia.es lavanguardia.com rtve.es congreso.es boe.es'.split())
 BOT='Los350/1.0'
 WINDOW_SECONDS=2*60*60
 MAX_ORIGINALS=100
@@ -48,12 +48,15 @@ class Links(HTMLParser):
             self.href=None
 
 # Listas públicas. Solo se sigue la paginación anunciada por el medio.
+# En estos medios solo se comprueban enlaces anunciados por su canal oficial.
+RSS_ONLY={'elpais.com','abc.es','elmundo.es','infolibre.es','elcorreo.com','elconfidencial.com'}
 LATEST={
+    'vozpopuli.com':'ultima-hora',
     '20minutos.es':'ultimas-noticias/', 'cope.es':'actualidad/espana',
     'eldebate.com':'ultimas-noticias-del-dia/', 'elindependiente.com':'ultimas-noticias/',
     'elnacional.cat':'es/politica.html', 'ondacero.es':'noticias/',
     'okdiario.com':'ultimas-noticias/', 'theobjective.com':'ultimas-noticias/',
-    'eldiario.es':'ultimas-noticias/', 'elpais.com':'ultimas-noticias/',
+    'eldiario.es':'ultimas-noticias/',
     'publico.es':'ultimas-noticias', 'larazon.es':'ultimas-noticias/',
     'elespanol.com':'ultimas/', 'lavanguardia.com':'alminuto',
     'rtve.es':'noticias/ultimas-noticias/', 'europapress.es':'noticias/',
@@ -287,6 +290,19 @@ def discover(host,batch,clues,access,fetch,politics,in_window,keywords,stats):
         match=any(len(words & k)>=min(4,len(k)) and len(k)>=3 for k in keys)
         score=8*match+4*dated+2*bool(stamp)+bool(politics.search(title))
         if url not in found or score>found[url][0]:found[url]=(score,title)
+    if host in RSS_ONLY:
+        # Se valida de nuevo el origen. El reloj del canal nunca acredita el original.
+        feed=batch.get('rss_oficial',{}).get(host,{})
+        rows=[item for item in feed.get('pistas',[]) if in_window(item.get('fecha'),batch)]
+        if host=='elcorreo.com':rows.extend(feed.get('enlaces_sin_fecha',[]))
+        for item in rows:
+            href=item.get('url','')
+            if not isinstance(href,str) or not href.startswith(base):continue
+            url=same(base,href)
+            if url and rules.can_fetch(BOT,url):add(url,item['titular'],'fecha' in item)
+        stats.update(estado='consultado',enlaces=len(found),canal='rss_oficial',
+                     sin_abrir_por_limite=max(0,len(found)-MAX_ORIGINALS),_descubiertas=set(found))
+        return [(u,found[u][1]) for u in sorted(found,key=lambda u:-found[u][0])[:MAX_ORIGINALS]]
     home=Links()
     home.feed(get(base))
     sections=[]
@@ -314,6 +330,8 @@ def discover(host,batch,clues,access,fetch,politics,in_window,keywords,stats):
         page.feed(get(section))
         for href,title in page.links.items():add(same(section,href),title)
     def xml(url,latest_feed=False):
+        # El canal portada.xml de Vozpópuli deniega acceso. Usar solo sus listas HTML.
+        if host=='vozpopuli.com':return []
         raw=get(url)
         if not raw:
             if latest_feed:
@@ -418,6 +436,8 @@ class Article(HTMLParser):
             or re.search(r'comment|comentario|related|relacionad|newsletter|advert|publicidad|recomendad|social-share|sr-only|visually-hidden|article-body__adv|div_equipo|sharedaddy|wp-block-latest-posts',label))
         if ep:
             editorial=a.get('id')=='CuerpoNoticia' and a.get('itemprop')=='articleBody'
+        elif self.host=='vozpopuli.com':
+            editorial='post-container' in a.get('class','').split()
         elif self.host in ('20minutos.es','cope.es','eldebate.com'):
             classes=a.get('class','').split()
             editorial='c-detail__body' in classes and (self.host!='cope.es' or 'main__body' in classes)
@@ -447,11 +467,16 @@ class Article(HTMLParser):
             _,skip,_,para=self.stack[-1]
             if not skip and para is not None:para.append(data)
 
-def restricted_html(html):
+def restricted_html(html,host=''):
+    # La invitación a comentar no limita la lectura. No excluir el contenedor
+    # completo ni otros avisos, incluso si aparecen junto a esta invitación.
+    if host=='vozpopuli.com':
+        html=re.sub(r'(<div class="comments-login-prompt hidden"[^>]*>\s*<h3[^>]*>[^<]*</h3>\s*<p[^>]*>)'
+                    r'Regístrate o inicia sesión para leer las opiniones y participar\.(?=</p>)',r'\1',html)
     return bool(re.search(r"""["']isAccessibleForFree["']\s*:\s*["']?false|<(?:div|section|article|aside|main|body|meta)\b[^>]*(?:paywall|premium-content|subscriber-only|contenido-cerrado|closed-content|subscription-wall|isaccessibleforfree[^>]*false)|solo para suscriptores|suscr[ií]bete para (?:seguir|continuar)|inicia sesi[oó]n para leer""",html,re.I))
 
 def public_text(html,host=''):
-    if restricted_html(html):return ''
+    if restricted_html(html,host):return ''
     parser=Article(host)
     parser.feed(html)
     parser.close()

@@ -14,3 +14,8 @@ if(canal(str_replace('abc.es','abc.es.invalid',$feed))['pistas'])throw new Excep
 $rss='<rss><channel><item><title><![CDATA[<b>Ley</b>]]></title><link>https://abc.es/ley</link><pubDate>Wed, 16 Dec 2026 10:00:00 GMT</pubDate></item></channel></rss>';
 if((canal($rss)['pistas'][0]['titular']??null)!=='Ley' || canal('<html/>')['pistas'])throw new Exception('RSS');
 echo "Canales correctos\n";
+if(canal($feed)['pistas'][0]['url']!=='https://www.abc.es/ley')throw new Exception('Enlace oficial');
+$atom=str_replace(['abc.es','published'],['elcorreo.com','updated'],$feed);
+$links=App\Originales::leer('elcorreo.com',$atom,0,time());
+if($links['pistas']||count($links['enlaces_sin_fecha'])!==1||isset($links['enlaces_sin_fecha'][0]['fecha']))
+    throw new Exception('Una actualización solo sirve para descubrir enlaces');

@@ -274,7 +274,7 @@ def outlets(batch):
             if kind=='medio' and ids and re.fullmatch(r'[a-z0-9.-]+\.[a-z]+',ids[0])}
 
 # Restricciones observadas en la búsqueda web. Revisar al cambiar sus políticas.
-RESTRICTED={'cadenaser.com','huffingtonpost.es','vozpopuli.com','abc.es','elmundo.es','infolibre.es','elperiodico.com','elcorreo.com','elconfidencial.com'}
+RESTRICTED={'cadenaser.com','huffingtonpost.es','elperiodico.com'}
 POLITICS=re.compile(r'\b(?:pp|psoe|vox|pnv|erc|junts|sumar|podemos|bildu|bng|upn|boe|ley|iva|irpf|ue|sánchez|feijóo|abascal|yolanda|puigdemont)\b|congres|diputad|parlament|senad|ministr|gobierno|moncloa|presupuest|decreto|votaci|eleccion|fiscal|tribunal|suprem|constituci|reforma|corrup|presiden|financiaci|pensio|impuesto|amnist|comisi[oó]n|investidura|nacional|ejecutivo|legisla|estatal|polític|judicial|audiencia|coalici|portavoz|sanidad|vivienda|autonom|inmigra|monarqu|defensa',re.I)
 
 def hints(batch,host,index):
@@ -286,7 +286,7 @@ def hints(batch,host,index):
         key=' '.join(re.findall(r'\w+',title.casefold()))
         if key:rows.setdefault(key,[a['fecha'],title])
     for a in official:
-        if host not in RESTRICTED or host in ('elmundo.es','elconfidencial.com') or POLITICS.search(a['titular']):add(a)
+        if host not in rastreador.RSS_ONLY or host in ('elpais.com','elmundo.es','elconfidencial.com') or POLITICS.search(a['titular']):add(a)
     for a in batch['articulos']:
         if index in a.get('consultas',[]) and POLITICS.search(a['titular']):add(a)
     return list(rows.values())
@@ -344,6 +344,17 @@ class Access:
         self.lock=threading.Lock()
         self.index_status={}
         self.deadline=float('inf')
+
+    def resume_previous_pause(self,host):
+        # Solo al iniciar el trabajo aplazado, nunca repetir un bloqueo de este turno.
+        until=self.until[host]
+        delay=max(0,until-time.time())
+        if delay>900 or time.monotonic()+delay>=self.deadline:return False
+        if delay:time.sleep(delay)
+        with self.lock:
+            if time.time()<until or time.monotonic()>=self.deadline:return False
+            del self.until[host]
+        return True
 
     def before(self,host):
         if host in RESTRICTED or host in self.until:raise ValueError('Acceso suspendido')
@@ -525,7 +536,7 @@ def published(url,host,batch,access=None):
     access=access or Access(None)
     html=fetch_page(url,host,access)
     stamp=publication_date(html,batch,host)
-    if rastreador.restricted_html(html):
+    if rastreador.restricted_html(html,host):
         access.page_status[url]='restricción del editor'
         return stamp
     if access.browser and host in access.rules:
@@ -895,6 +906,10 @@ def process_batch(batch,meter):
         try:
             if urlsplit(url).netloc.lower() in (host,'www.'+host):attempted.add(url)
             stamp=published(url,host,batch,access)
+            if access.page_status.get(url)=='restricción del editor':
+                stats['urls'][url]='restricción del editor'
+                missed.append(context)
+                return
             candidates[url]=(stamp,context)
             stats['urls'][url]='válida'
         except Exception as error:
@@ -906,6 +921,10 @@ def process_batch(batch,meter):
 
     def review(host,row,clues):
         stats=row['rastreo']
+        if 'pausa_previa_hasta' in stats and not access.resume_previous_pause(host):
+            row['estado']='pausa'
+            missed.extend(title for _,title in clues)
+            return
         if meter.rastrear and host in CRONICA_HOSTS and host not in ('boe.es','congreso.es'):
             try:
                 links=rastreador.discover(host,batch,clues,access,fetch_page,POLITICS,in_window,keywords,stats)
@@ -917,6 +936,10 @@ def process_batch(batch,meter):
                     accept(host,url,title)
             except Exception as error:
                 stats['error']=type(error).__name__
+        if host in rastreador.RSS_ONLY and meter.rastrear:
+            row['estado']='pausa' if host in access.until or stats.get('estado')!='consultado' else 'consultado'
+            missed.extend(title for _,title in clues)
+            return
         for retry in (False,True):
             originals=[(u,*candidates[u]) for u,v in stats['urls'].items() if v=='válida']
             if host in access.until or stats.get('estado')=='robots no disponible':
@@ -949,6 +972,7 @@ def process_batch(batch,meter):
 
     with ThreadPoolExecutor(max_workers=3) as pool:
         jobs=[]
+        deferred=[]
         # Empezar por las cadencias más largas para solapar sus esperas.
         slow=('lavozdegalicia.es','europapress.es','theobjective.com','publico.es')
         for host,i in sorted(sources.items(),key=lambda item:slow.index(item[0]) if item[0] in slow else len(slow)):
@@ -956,17 +980,30 @@ def process_batch(batch,meter):
             clues=hints(batch,host,i)
             row=result['medios'][host]=dict(modelo=None,hechos=0,busquedas=[],pistas=len(clues),
                 rastreo={'urls':{}},rss=feed.get('estado'),http_rss=feed.get('http'),google=batch['consultas'][i][2:])
-            if host in RESTRICTED or host in access.until:
-                row['estado']='restringido' if host in RESTRICTED else 'pausa'
+            without_links=False
+            if host in rastreador.RSS_ONLY:
+                # Los lotes antiguos no incluyen las URL del editor.
+                without_links=not any(item.get('url') for item in feed.get('pistas',[]))
+                if host=='elcorreo.com' and feed.get('enlaces_sin_fecha'):without_links=False
+                if not meter.rastrear:without_links=host!='elpais.com'
+            if (meter.rastrear and host in access.until and host not in RESTRICTED and not without_links
+                and access.until[host]-time.time()<=900):
+                row['rastreo']['pausa_previa_hasta']=access.until[host]
+                deferred.append((host,row,clues))
+                continue
+            if host in RESTRICTED or host in access.until or without_links:
+                row['estado']='pausa' if host in access.until else 'restringido'
+                if without_links:row['rastreo']['estado']='sin enlaces RSS'
                 missed.extend(title for _,title in clues)
                 continue
             jobs.append(pool.submit(review,host,row,clues))
+        jobs.extend(pool.submit(review,*args) for args in deferred)
         for job in jobs:job.result()
     lead=batch.get('portada')
     if lead and in_window(lead.get('publicacion'),batch):
         host=urlsplit(lead['original']).hostname.removeprefix('www.')
-        if host in sources and result['medios'][host]['estado']=='consultado':accept(host,lead['original'],lead['titular'])
-    allowed={h for h,r in result['medios'].items() if r['estado']=='consultado' and h not in access.until}
+        if host in sources and host not in rastreador.RSS_ONLY and result['medios'][host]['estado']=='consultado':accept(host,lead['original'],lead['titular'])
+    allowed={h for h,r in result['medios'].items() if r['estado']=='consultado' and h not in access.until and h not in rastreador.RSS_ONLY}
     try:
         for event in alternatives(batch,allowed,missed,candidates,meter,result):
             for ref in event['originales']:

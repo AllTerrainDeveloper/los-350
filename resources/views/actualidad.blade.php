@@ -21,6 +21,8 @@ $enlacePagina=fn($n)=>$ruta.'?'.http_build_query(array_filter(['q'=>$q,'medio'=>
 <p class="notice">Separa las etiquetas con comas. El filtro por medio incluye originales y otras coberturas del mismo hecho. <a href="{{$base}}/metodo#fuentes">Ver fuentes ↗</a></p>
 @if(in_array($medio,App\Fuentes::RESTRINGIDOS,true))
 <p class="notice">La lectura directa de {{$consulta['medios'][$medio][0]}} está restringida. Buscamos cobertura independiente de los hechos en otros medios.</p>
+@elseif(in_array($medio,App\Fuentes::CANAL_OFICIAL,true))
+<p class="notice">Revisamos los enlaces del canal oficial de {{$consulta['medios'][$medio][0]}}. Si el original está restringido, buscamos cobertura independiente.</p>
 @endif
 <div id="noticias" class="resumen-prensa">
 <small>@if($total){{$consulta['inicio']+1}}–{{$consulta['inicio']+count($consulta['items'])}} de {{$total}} {{$total===1?'noticia':'noticias'}}@else Sin resultados @endif</small>

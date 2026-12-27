@@ -11,7 +11,6 @@ class Originales {
         'infolibre.es'=>'https://www.infolibre.es/rss/',
         'elconfidencial.com'=>'https://rss.elconfidencial.com/espana/',
         'elcorreo.com'=>'https://www.elcorreo.com/rss/atom/portada/',
-        'elperiodico.com'=>'https://www.elperiodico.com/es/rss/rss_portada.xml',
     ];
 
     public static function leer(string $host,string $raw,int $desde,int $corte):array {
@@ -19,23 +18,28 @@ class Originales {
             ? @simplexml_load_string($raw,\SimpleXMLElement::class,LIBXML_NONET|LIBXML_NOCDATA) : false;
         $items=$xml ? $xml->xpath('//*[local-name()="item" or local-name()="entry"]') : [];
         if(!$items)return ['estado'=>'sin_entradas','pistas'=>[]];
-        $pistas=[];$fechadas=0;
+        $pistas=[];$sinFecha=[];$fechadas=0;
         foreach($items as $item){
-            $fecha=trim((string)($item->xpath('./*[local-name()="pubDate" or local-name()="published"]')[0]??''));
-            if(!preg_match('/\d\d:\d\d(?::\d\d)?(?:\.\d+)?\s*(Z|GMT|UTC|[+-]\d\d:?\d\d)$/i',$fecha))continue;
-            $time=strtotime($fecha);
-            if(!$time)continue;
-            $fechadas++;
-            if($time<=$desde || $time>$corte)continue;
             $node=$item->xpath('./*[local-name()="link" and (not(@rel) or @rel="alternate")]')[0]??null;
             $url=trim((string)($node['href']??$node));
             $title=trim(strip_tags((string)($item->xpath('./*[local-name()="title"]')[0]??'')));
             if(!$title || !filter_var($url,FILTER_VALIDATE_URL) || !str_starts_with($url,'https://')
                 || parse_url($url,PHP_URL_USER)!==null || parse_url($url,PHP_URL_PORT)!==null
                 || !in_array(parse_url($url,PHP_URL_HOST),[$host,'www.'.$host],true))continue;
-            $pistas[$url]=['fecha'=>date('c',$time),'titular'=>mb_substr($title,0,240)];
+            // Atom de El Correo puede traer solo updated. Sirve para descubrir
+            // el enlace, nunca para fecharlo ni como pista de la edición.
+            if($host==='elcorreo.com' && !$item->xpath('./*[local-name()="pubDate" or local-name()="published"]'))
+                $sinFecha[$url]=['url'=>$url,'titular'=>mb_substr($title,0,240)];
+            $fecha=trim((string)($item->xpath('./*[local-name()="pubDate" or local-name()="published"]')[0]??''));
+            if(!preg_match('/\d\d:\d\d(?::\d\d)?(?:\.\d+)?\s*(Z|GMT|UTC|[+-]\d\d:?\d\d)$/i',$fecha))continue;
+            $time=strtotime($fecha);
+            if(!$time)continue;
+            $fechadas++;
+            if($time<=$desde || $time>$corte)continue;
+            $pistas[$url]=['url'=>$url,'fecha'=>date('c',$time),'titular'=>mb_substr($title,0,240)];
         }
-        return ['estado'=>$fechadas?'ok':'sin_publicacion','pistas'=>array_values($pistas)];
+        return ['estado'=>$fechadas?'ok':'sin_publicacion','pistas'=>array_values($pistas),
+            'enlaces_sin_fecha'=>array_values(array_diff_key($sinFecha,$pistas))];
     }
 
     public static function recoger(int $desde,int $corte):array {

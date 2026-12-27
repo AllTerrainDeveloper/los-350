@@ -61,7 +61,7 @@ class Paginacion(unittest.TestCase):
 
     def test_todas_las_fuentes_permitidas(self):
         news=prensa.CRONICA_HOSTS-{'congreso.es','boe.es','lamoncloa.gob.es'}-prensa.RESTRICTED
-        self.assertEqual(news,set(r.LATEST)|set(r.LATEST_FEED))
+        self.assertEqual(news,set(r.LATEST)|set(r.LATEST_FEED)|r.RSS_ONLY)
 
     def test_hora_corte_y_fijada(self):
         pages={'noticias/':card('/anterior',self.batch['desde'])+card('/nueva',self.batch['corte'])+next_page('/noticias/p2/'),
