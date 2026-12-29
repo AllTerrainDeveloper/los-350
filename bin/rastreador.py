@@ -3,7 +3,7 @@ from html.parser import HTMLParser
 from urllib.parse import urljoin,urlsplit
 from urllib.robotparser import RobotFileParser
 from xml.etree import ElementTree as ET
-import re
+import json,re
 from datetime import date,datetime,timedelta
 from zoneinfo import ZoneInfo
 from email.utils import parsedate_to_datetime
@@ -467,7 +467,23 @@ class Article(HTMLParser):
             _,skip,_,para=self.stack[-1]
             if not skip and para is not None:para.append(data)
 
+EC_PLACEHOLDER='<div class="EC_payWallDynamic" data-uitest="paywall_dynamic_iframe"></div>'
+
+def ec_public_article(html):
+    """Solo autoriza comprobar el DOM, nunca extraer un resumen ni texto oculto."""
+    if html.count(EC_PLACEHOLDER)!=1 or 'news-body-complete' not in html:return False
+    for raw in re.findall(r'<script\b[^>]*\btype\s*=\s*"application/ld\+json"[^>]*>(.*?)</script>',html,re.I|re.S):
+        try:article=json.loads(raw)
+        except (ValueError,RecursionError):continue
+        if (isinstance(article,dict) and article.get('@type')=='NewsArticle'
+            and article.get('isAccessibleForFree') is True
+            and article.get('hasPart')=={'isAccessibleForFree':True}):return True
+    return False
+
 def restricted_html(html,host=''):
+    if host=='elconfidencial.com' and ec_public_article(html):
+        # Solo en la copia para clasificar. Chromium recibe siempre el HTML íntegro.
+        html=html.replace(EC_PLACEHOLDER,'')
     # La invitación a comentar no limita la lectura. No excluir el contenedor
     # completo ni otros avisos, incluso si aparecen junto a esta invitación.
     if host=='vozpopuli.com':
@@ -476,7 +492,7 @@ def restricted_html(html,host=''):
     return bool(re.search(r"""["']isAccessibleForFree["']\s*:\s*["']?false|<(?:div|section|article|aside|main|body|meta)\b[^>]*(?:paywall|premium-content|subscriber-only|contenido-cerrado|closed-content|subscription-wall|isaccessibleforfree[^>]*false)|solo para suscriptores|suscr[ií]bete para (?:seguir|continuar)|inicia sesi[oó]n para leer""",html,re.I))
 
 def public_text(html,host=''):
-    if restricted_html(html,host):return ''
+    if host=='elconfidencial.com' or restricted_html(html,host):return ''
     parser=Article(host)
     parser.feed(html)
     parser.close()

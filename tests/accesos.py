@@ -12,6 +12,43 @@ class Accesos(unittest.TestCase):
                         desde='2026-12-27T03:00:00+01:00',corte='2026-12-27T12:00:00+01:00')
         self.title='El Congreso aprueba una ley de vivienda'
 
+    def test_confidencial(self):
+        host='elconfidencial.com'
+        meta='<script type = "application/ld+json">{"@type":"NewsArticle","isAccessibleForFree":true,"hasPart":{"isAccessibleForFree":true}}</script>'
+        html=meta+'<div class="news-body-complete"></div>'+r.EC_PLACEHOLDER
+        self.assertFalse(r.restricted_html(html,host))
+        self.assertFalse(r.public_text(html,host))
+        for other in ('abc.es','elmundo.es'):
+            self.assertTrue(r.restricted_html(html,other))
+        for page in [html.replace('true','false'),html.replace(meta,''),html.replace('news-body-complete','news-body-summary'),
+                     html.replace('></div>', '>Acceso limitado</div>'),html+'<aside class="paywall"></aside>',
+                     html+'Solo para suscriptores',html+r.EC_PLACEHOLDER]:
+            self.assertTrue(r.restricted_html(page,host))
+
+    @patch.object(p,'agent')
+    def test_cobertura_tras_403(self,agent):
+        access=p.Access(None)
+        access.until['elpais.com']=p.time.time()+86400
+        other='El Senado modifica los presupuestos regionales'
+        feed=[dict(titular=t,fecha=self.batch['corte']) for t in (other,self.title)]
+        feed.append(dict(titular='El Gobierno convoca elecciones anticipadas',fecha=self.batch['desde']))
+        self.batch['rss_oficial']={'elpais.com':dict(pistas=feed)}
+        result={'medios':{'elpais.com':{}}}
+        candidates={}
+        def accept(host,url,title):
+            candidates[url]=(self.batch['corte'],title)
+        def answer(title):
+            return dict(datos={'hechos':[dict(hecho=title,originales=[dict(url='https://efe.com/'+str(len(title)))])]},
+                        busquedas=[],modelo=p.TERRA)
+        agent.side_effect=[answer(other),answer(self.title)]
+        p.alternatives(self.batch,{'efe.com'},[other,self.title],candidates,None,result,accept,access)
+        self.assertEqual(agent.call_count,2)
+        data=agent.call_args.args[1]
+        self.assertEqual(data['dominios'],['efe.com'])
+        self.assertEqual(data['claves'],[' '.join(sorted(p.keywords(self.title)))])
+        self.assertEqual(len(candidates),2)
+        self.assertEqual(result['alternativas']['pendientes_rss_en_pausa'],1)
+
     def test_pausa_previa(self):
         access=p.Access(None)
         access.until['elpais.com']=500

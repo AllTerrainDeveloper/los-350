@@ -75,6 +75,7 @@ READ_DOM=r"""function(paragraphs) {
    'elindependiente.com':['#noticia-completa','.article-content'],
    'elnacional.cat':['.c-mainarticle__body','.c-mainarticle__content','.article-content'],
    'ondacero.es':['article .articleContent'],
+   'elconfidencial.com':['.innerArticle__content #news-body-cc.news-body-complete'],
    'vozpopuli.com':['.post-container'],
    'theobjective.com':['.tno-general-single__article__main__content.tno-single-content']
  }[host]||[];
@@ -91,6 +92,21 @@ READ_DOM=r"""function(paragraphs) {
  const selectors=[...preferred,exact,'[itemprop=articleBody]','.tno-single-content','[class*=article-body]','[class*=article__body]','[class*=article-content]','[class*=entry-content]','[class*=noticia-texto]','article','main'];
  const matches=[...document.querySelectorAll(selectors.join(','))];
  const specific=preferred.find(s=>matches.some(e=>e.matches(s)));
+ if(host==='elconfidencial.com'){
+   const body=specific&&document.querySelector(specific);
+   const summary=document.querySelector('.innerArticle__content .news-body-summary');
+   if(!body||document.querySelectorAll(specific).length!==1||!visible(body)||
+      body.closest('.news-body-summary')||!body.querySelector('p'))return {estado:'sin cuerpo visible'};
+   if([...document.querySelectorAll('.news-body-summary')].some(shown))return {estado:'contenido limitado'};
+   for(const wall of document.querySelectorAll('.EC_payWallDynamic')){
+     if(!summary||!summary.contains(wall)||wall.childNodes.length)return {estado:'barrera visible'};
+   }
+   for(const p of body.querySelectorAll('p')){
+     const style=getComputedStyle(p);
+     if(visible(p)&&style.webkitLineClamp!=='none'&&p.scrollHeight>p.clientHeight+3)
+       return {estado:'contenido limitado'};
+   }
+ }
  const roots=specific?matches.filter(e=>e.matches(specific)):matches;
  const excluded='header,figure,figcaption,[class*=comment i],[class*=comentario i],[class*=related i],[class*=relacionad i],[class*=newsletter i],[class*=advert i],[class*=publicidad i],.article-body__adv,.wp-block-latest-posts,.sharedaddy,.div_equipo,.captionv2,aside,nav,footer';
  const canonical=document.querySelector('link[rel=canonical]')?.href;
@@ -278,6 +294,10 @@ def smoke():
         page=render('https://'+domain+'/prueba-local',html,{})
         if not page.get('exacto') or page.get('text')!='Inicio.\nDatos\nFin.':
             raise RuntimeError('Prueba de contenedor '+domain)
+    html='<div class="innerArticle__content"><div class="news-body-summary" hidden><div class="EC_payWallDynamic"></div></div><div class="news-body-complete" id="news-body-cc"><p>Visible.</p></div></div>'
+    url='https://www.elconfidencial.com/prueba-local'
+    if render(url,html,{}).get('text')!='Visible.' or render(url,html.replace(' hidden',''),{}).get('text'):
+        raise RuntimeError('Prueba de resumen y cuerpo de El Confidencial')
     paragraphs=['Inicio de prueba.','Fin de prueba.']
     html='<h1>Titular</h1><div><p>Ajeno.</p><p>Inicio de prueba.</p><p hidden>Oculto.</p><h2>Datos</h2><p>Fin de prueba.</p></div>'
     page=render('https://efe.com/prueba-local',html,{},paragraphs)
